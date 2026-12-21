@@ -4,6 +4,8 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 import { getTodayData } from "@/lib/today-data";
+import { getProgressData } from "@/lib/progress-data";
+import ProgressBlocks from "@/components/progress-blocks";
 import TodayCard, { PausedHabitRow } from "@/components/today-card";
 
 export const instant = false;
@@ -16,6 +18,7 @@ export default async function TodayPage() {
   if (!user) redirect("/signin");
 
   const data = await getTodayData(user.id, user.timezone);
+  const progress = await getProgressData(user.id, user.timezone, 52);
 
   const scheduled = data.habits.filter((h) => h.state !== "no-cue-today");
   const notToday = data.habits.filter((h) => h.state === "no-cue-today");
@@ -46,6 +49,11 @@ export default async function TodayPage() {
             </p>
           </div>
         )}
+      </div>
+
+      {/* The vote ledger: the one saturated element on this page (ADR visual stimulus) */}
+      <div className="mb-8 rounded-2xl border border-neutral-100 bg-white p-4">
+        <ProgressBlocks days={progress.days} todayKey={data.today} />
       </div>
 
       {data.habits.length === 0 ? (

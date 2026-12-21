@@ -66,6 +66,7 @@ model Habit {
   version        Int         @default(1) // increments on refinement; same habitId → streak continues
   status         HabitStatus @default(ACTIVE)
   pausedUntil    DateTime?
+  pausedAt       DateTime?   // when the current pause started; enables "minus paused days" (ADR M2). Deviation note: added to the ADR model in Epic 4.
 
   // Cadence: bitmask, 1=Mon … 64=Sun, 127=daily. Expected days derive from this.
   daysOfWeek     Int         @default(127)

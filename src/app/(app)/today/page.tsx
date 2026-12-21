@@ -32,10 +32,18 @@ export default async function TodayPage() {
       <div className="mb-4">
         <h1 className="text-2xl font-semibold tracking-tight">Today</h1>
         <p className="mt-1 text-sm text-neutral-500">
-          This week{" "}
-          <span className="font-medium text-neutral-800">
-            {data.weekCompleted}/{data.weekExpected}
-          </span>
+          {data.weekExpected > 0 ? (
+            <>
+              This week{" "}
+              <span className="font-medium text-neutral-800">
+                {data.weekCompleted}/{data.weekExpected}
+              </span>
+            </>
+          ) : data.paused.length > 0 ? (
+            <>This week — all habits paused</>
+          ) : (
+            <>This week — no active habits yet</>
+          )}
         </p>
       </div>
 

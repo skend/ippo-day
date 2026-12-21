@@ -30,6 +30,7 @@ export type HabitSummary = {
   daysOfWeek: number;
   version: number;
   status: "ACTIVE" | "PAUSED" | "ARCHIVED";
+  publicToFriends: boolean;
 };
 
 async function requireUserId(): Promise<string> {

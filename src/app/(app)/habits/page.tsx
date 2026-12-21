@@ -32,6 +32,7 @@ export default async function HabitsPage() {
     daysOfWeek: h.daysOfWeek,
     version: h.version,
     status: h.status,
+    publicToFriends: h.publicToFriends,
   });
 
   const active = habits.filter((h) => h.status === "ACTIVE").map(toSummary);

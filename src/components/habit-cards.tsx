@@ -9,6 +9,7 @@ import { habitStatement, cadenceLabel } from "@/lib/habit-statement";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "cn";
+import { ShareToggle } from "@/components/social-controls";
 
 // Compact + collapsible: collapsed shows just the habit; expanded shows the
 // framework details (identity, 2-minute version, reward) and the actions.
@@ -52,6 +53,10 @@ export function HabitCard({ habit }: { habit: HabitSummary }) {
           {habit.environmentTweak && (
             <p className="mt-1 text-sm"><span className="font-medium text-neutral-500">Environment:</span> {habit.environmentTweak}</p>
           )}
+
+          <div className="mt-3">
+            <ShareToggle habitId={habit.id} shared={habit.publicToFriends} />
+          </div>
 
           <div className="mt-3 flex flex-wrap items-center gap-2">
             {habit.status === "ACTIVE" && (

@@ -1,5 +1,8 @@
 import HabitWizard, { type WizardDefaults } from "@/components/habit-wizard";
 
+// Reads searchParams (?from=<sampleId> prefill) → per-request rendering.
+export const instant = false;
+
 export default async function NewHabitPage({
   searchParams,
 }: {

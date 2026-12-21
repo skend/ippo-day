@@ -42,7 +42,7 @@ const SAMPLES: Array<{
     area: "health",
     behavior: "do ten push-ups",
     time: "6:45am",
-    location: "the bedroom floor",
+    location: "on the bedroom floor",
     identity: "a strong person",
     twoMinuteVersion: "Do one push-up.",
     reward: "Look in the mirror and acknowledge the vote you just cast.",
@@ -60,7 +60,7 @@ const SAMPLES: Array<{
     area: "health",
     behavior: "drink a full glass of water",
     time: "8:00am",
-    location: "the kitchen",
+    location: "in the kitchen",
     identity: "a hydrated person",
     twoMinuteVersion: "Drink half the glass.",
     reward: "Refill the glass and place it where tomorrow's cue lives.",
@@ -89,7 +89,7 @@ const SAMPLES: Array<{
     area: "money",
     behavior: "review my budget",
     time: "6:00pm on Sunday",
-    location: "the kitchen table",
+    location: "at the kitchen table",
     identity: "someone who runs their money on purpose",
     twoMinuteVersion: "Open the budget and glance at this week's totals.",
     reward: "Start the week knowing exactly where you stand.",
@@ -128,7 +128,7 @@ const SAMPLES: Array<{
     area: "learning",
     behavior: "practice the guitar for five minutes",
     time: "7:30pm",
-    location: "the living room",
+    location: "in the living room",
     identity: "a musician",
     twoMinuteVersion: "Play one chord progression, slowly.",
     reward: "Leave the guitar out of its case — visible cue for tomorrow.",
@@ -169,11 +169,8 @@ async function main() {
   const adapter = new PrismaNeonHttp(process.env.DATABASE_URL ?? "", {});
   const prisma = new PrismaClient({ adapter });
 
-  const existing = await prisma.sampleHabit.count();
-  if (existing > 0) {
-    console.log(`Seed skipped: ${existing} sample habits already exist.`);
-    return;
-  }
+  // Reseed destructively: samples are seed-owned content with no relations.
+  await prisma.sampleHabit.deleteMany();
 
   const data = SAMPLES.map((s) => ({
     area: s.area,

@@ -13,7 +13,12 @@ export const DAYS = [
 ] as const;
 
 export function habitStatement(behavior: string, time: string, location: string): string {
-  return `I will ${behavior} at ${time} in ${location}.`;
+  // If the location already starts with a preposition, use it as-is;
+  // otherwise default to "in" (the book's canonical phrasing).
+  const loc = /^(in|on|at|by|around|near|during|outside|inside)\b/i.test(location.trim())
+    ? location.trim()
+    : `in ${location.trim()}`;
+  return `I will ${behavior} at ${time} ${loc}.`;
 }
 
 export function cadenceLabel(daysOfWeek: number): string {

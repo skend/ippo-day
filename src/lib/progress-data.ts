@@ -4,7 +4,7 @@
 
 import { prisma } from "@/lib/prisma";
 import {
-  todayKey, weekdayBit, weekStartKey, addDays, rangeKeys,
+  todayKey, weekStartKey, addDays, rangeKeys,
   storedDateToDayKey, compareKeys,
 } from "@/lib/dates";
 import { evaluateHabit, type EntryFlag } from "@/lib/streaks";

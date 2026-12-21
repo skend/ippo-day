@@ -6,7 +6,7 @@ import type { TodayHabit, PausedHabit } from "@/lib/today-data";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
-import { Check, Moon, X } from "lucide-react";
+import { Check, CircleHelp, Moon, X } from "lucide-react";
 
 // One-tap check-in; recovery affordance = the two-minute version (ADR).
 export default function TodayCard({ habit }: { habit: TodayHabit }) {
@@ -50,7 +50,7 @@ export default function TodayCard({ habit }: { habit: TodayHabit }) {
   return (
     <Card className="px-4 py-3">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        {/* The tick toggle: red X = incomplete (tap to complete), green tick = done (tap to undo) */}
+        {/* The tick toggle: red X idle → grey question mark on hover → green tick when done */}
         {habit.state === "no-cue-today" ? (
           <span className="text-xs text-neutral-300">—</span>
         ) : (
@@ -59,13 +59,20 @@ export default function TodayCard({ habit }: { habit: TodayHabit }) {
             disabled={pending}
             aria-pressed={isDone}
             title={isDone ? "Mark incomplete" : "Mark complete"}
-            className={`flex size-7 shrink-0 items-center justify-center rounded-full border-2 transition-all active:scale-90 disabled:opacity-50 ${
+            className={`group flex size-7 shrink-0 items-center justify-center rounded-full border-2 transition-all active:scale-90 disabled:opacity-50 ${
               isDone
                 ? "border-green-200 bg-green-100 text-green-700"
-                : "border-neutral-200 bg-white text-neutral-300 hover:border-red-200 hover:bg-red-50 hover:text-red-400"
+                : "border-neutral-200 bg-white text-neutral-300 hover:border-neutral-300"
             }`}
           >
-            {isDone ? <Check className="size-4" /> : <X className="size-4" />}
+            {isDone ? (
+              <Check className="size-4" />
+            ) : (
+              <span className="relative block size-4">
+                <X className="absolute inset-0 size-4 transition-opacity group-hover:opacity-0" />
+                <CircleHelp className="absolute inset-0 size-4 text-neutral-400 opacity-0 transition-opacity group-hover:opacity-100" />
+              </span>
+            )}
           </button>
         )}
 

@@ -146,12 +146,19 @@ export default function HabitWizard({ defaults }: { defaults?: WizardDefaults })
         {step === 1 && (
           <div className="space-y-4">
             <h2 className="text-lg font-semibold">What will you do?</h2>
-            <p className="text-sm text-neutral-500">Keep it small and concrete. Habits you can&apos;t shrink don&apos;t stick.</p>
+            <p className="text-sm text-neutral-500">
+              Describe the <strong>full, intended version</strong> of the habit — not the
+              two-minute version (that comes in step 4), and <strong>not how often</strong>
+              you&apos;ll do it (you&apos;ll pick the days in the next step).
+            </p>
+            <p className="text-sm text-neutral-500">
+              Good: <em>&ldquo;run for 30 minutes&rdquo;</em>. It starts small in step 4; here, say what you&apos;re actually aiming for.
+            </p>
             <Input
               autoFocus
               value={behavior}
               onChange={(e) => setBehavior(e.target.value)}
-              placeholder="meditate for two minutes"
+              placeholder="run for 30 minutes"
             />
           </div>
         )}

@@ -1,6 +1,6 @@
-# Atomic Habits App
+# Ippo
 
-A web app for building good habits using the methodology from James Clear's *Atomic Habits*.
+One step a day — a habit-building web app using the methodology from James Clear's *Atomic Habits*.
 
 **Status: work in progress** — under active development, not ready for use.
 

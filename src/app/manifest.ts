@@ -2,9 +2,9 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Atomic Habits",
-    short_name: "Habits",
-    description: "Build good habits with the Atomic Habits method.",
+    name: "Ippo",
+    short_name: "Ippo",
+    description: "One step a day.",
     start_url: "/today",
     display: "standalone",
     background_color: "#ffffff",

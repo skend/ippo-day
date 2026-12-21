@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Privacy — Atomic Habits",
+  title: "Privacy — Ippo",
 };
 
 export default function PrivacyPage() {

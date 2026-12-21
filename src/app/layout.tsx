@@ -18,8 +18,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Atomic Habits",
-  description: "Build good habits with the Atomic Habits method.",
+  title: "Ippo — one step a day",
+  description: "One step a day. Habits built with the Atomic Habits method."
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

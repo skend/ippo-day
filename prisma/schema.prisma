@@ -43,7 +43,7 @@ model User {
   image          String?
   timezone       String   @default("UTC") // captured via Intl at first sign-in, re-checked per session
   digestEnabled  Boolean  @default(false) // digest is OFF by default
-  sendHour       Int      @default(7)     // user-local hour for the nightly email job
+  sendHour       Int      @default(1)     // user-local hour for the email job (01:00)
   unsubscribed   Boolean  @default(false) // global "email me about my habits" toggle
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt

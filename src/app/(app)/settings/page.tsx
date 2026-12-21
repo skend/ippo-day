@@ -17,8 +17,7 @@ export default async function SettingsPage() {
       email={user.email}
       timezone={user.timezone}
       digestEnabled={user.digestEnabled}
-      sendHour={user.sendHour}
-      unsubscribed={user.unsubscribed}
+      nudgesEnabled={!user.unsubscribed}
     />
   );
 }

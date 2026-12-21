@@ -33,22 +33,21 @@ export async function updateTimezone(tz: string): Promise<{ error?: string }> {
 }
 
 export type EmailPrefs = {
+  /** Refinement + back-on-track nudge emails (stored as !unsubscribed) */
+  nudgesEnabled: boolean;
+  /** Daily digest of today's habits */
   digestEnabled: boolean;
-  sendHour: number;
-  unsubscribed: boolean;
 };
 
 export async function updateEmailPrefs(prefs: EmailPrefs): Promise<{ error?: string }> {
   const userId = await requireUserId();
-  if (!Number.isInteger(prefs.sendHour) || prefs.sendHour < 0 || prefs.sendHour > 23) {
-    return { error: "Send hour must be 0–23." };
-  }
   await prisma.user.update({
     where: { id: userId },
     data: {
       digestEnabled: Boolean(prefs.digestEnabled),
-      sendHour: prefs.sendHour,
-      unsubscribed: Boolean(prefs.unsubscribed),
+      // Delivery time is fixed at 01:00 the user's local time (product decision).
+      sendHour: 1,
+      unsubscribed: !prefs.nudgesEnabled,
     },
   });
   revalidatePath("/settings");

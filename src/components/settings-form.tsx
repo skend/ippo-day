@@ -15,18 +15,16 @@ type Props = {
   email: string;
   timezone: string;
   digestEnabled: boolean;
-  sendHour: number;
-  unsubscribed: boolean;
+  nudgesEnabled: boolean;
 };
 
 export default function SettingsForm({
-  email, timezone, digestEnabled, sendHour, unsubscribed,
+  email, timezone, digestEnabled, nudgesEnabled,
 }: Props) {
   const router = useRouter();
   const [tz, setTz] = useState(timezone);
   const [digest, setDigest] = useState(digestEnabled);
-  const [hour, setHour] = useState(sendHour);
-  const [unsub, setUnsub] = useState(unsubscribed);
+  const [nudges, setNudges] = useState(nudgesEnabled);
   const [saved, setSaved] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -71,18 +69,20 @@ export default function SettingsForm({
         </div>
       </section>
 
-      {/* Email prefs */}
+      {/* Email prefs — checkboxes mirror what we actually send */}
       <section className="mt-4 rounded-xl border border-neutral-100 p-4">
         <h2 className="text-sm font-medium text-neutral-700">Email</h2>
         <p className="mt-1 text-xs text-neutral-400">
-          Takes effect when the email epic ships. Nothing is sent by default; at most 2 emails/week.
+          Takes effect when the email epic ships. Delivery is fixed at 01:00 your
+          time; at most 2 emails/week. Unsubscribe links live in every email.
         </p>
         <label className="mt-3 flex items-center gap-2 text-sm">
           <Checkbox
-            checked={unsub}
-            onCheckedChange={(v) => setUnsub(v === true)}
+            checked={nudges}
+            onCheckedChange={(v) => setNudges(v === true)}
           />
-          Unsubscribe from all habit emails
+          Nudge me when a habit isn&apos;t sticking, or when I&apos;m one miss
+          from breaking a streak
         </label>
         <label className="mt-2 flex items-center gap-2 text-sm">
           <Checkbox
@@ -91,27 +91,12 @@ export default function SettingsForm({
           />
           Send me a daily digest of today&apos;s habits
         </label>
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <span className="text-sm text-neutral-500">Deliver around</span>
-          <Select value={String(hour)} onValueChange={(v) => setHour(Number(v))}>
-            <SelectTrigger className="w-28"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              {Array.from({ length: 24 }, (_, h) => (
-                <SelectItem key={h} value={String(h)}>
-                  {String(h).padStart(2, "0")}:00
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <span className="text-sm text-neutral-500">local time</span>
-        </div>
         <Button
           size="sm"
           className="mt-3"
-          disabled={pending ||
-            (digest === digestEnabled && unsub === unsubscribed && hour === sendHour)}
+          disabled={pending || (digest === digestEnabled && nudges === nudgesEnabled)}
           onClick={() => run(
-            () => updateEmailPrefs({ digestEnabled: digest, sendHour: hour, unsubscribed: unsub }),
+            () => updateEmailPrefs({ digestEnabled: digest, nudgesEnabled: nudges }),
             "Email preferences saved"
           )}
         >

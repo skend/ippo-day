@@ -38,11 +38,36 @@ const BEHAVIOR_EXAMPLES = [
   "practice the guitar for five minutes",
   "message one friend",
   "review my budget",
-];
+].map((e) => ({ display: e, value: e }));
 
-// Collapsible example list shown above the behavior input; clicking an
-// example fills the input.
-function Examples({ onPick }: { onPick: (value: string) => void }) {
+// Two-Minute Rule examples: the full habit shrunk to a "gateway" starter.
+// Displayed as "Instead of X, you could just Y"; picking fills the field
+// with the starter sentence.
+const TWO_MINUTE_EXAMPLES = [
+  { full: "running for 30 minutes", starter: "Put on your running shoes." },
+  { full: "meditating for ten minutes", starter: "Sit down and take three slow breaths." },
+  { full: "reading ten pages", starter: "Read one page." },
+  { full: "writing three sentences", starter: "Write one honest line." },
+  { full: "practicing the guitar for five minutes", starter: "Play one chord, slowly." },
+  { full: "a full gym session", starter: "Drive to the gym and walk in the door." },
+  { full: "cleaning the kitchen", starter: "Wash just one dish." },
+  { full: "a tidy bedroom", starter: "Make your bed." },
+].map(({ full, starter }) => ({
+  display: `Instead of ${full}, you could just ${starter.charAt(0).toLowerCase()}${starter.slice(1)}`,
+  value: starter,
+}));
+
+// Collapsible chip list; clicking a chip fills a field. Used for behavior
+// examples (step 2) and two-minute-version examples (step 4).
+function ChipDisclosure({
+  trigger,
+  items,
+  onPick,
+}: {
+  trigger: string;
+  items: { display: string; value: string }[];
+  onPick: (value: string) => void;
+}) {
   const [open, setOpen] = useState(false);
   return (
     <div>
@@ -52,19 +77,19 @@ function Examples({ onPick }: { onPick: (value: string) => void }) {
         className="flex items-center gap-1 text-sm text-neutral-500 transition hover:text-neutral-900"
         aria-expanded={open}
       >
-        Need an example?
+        {trigger}
         <ChevronDown className={cn("size-3.5 transition-transform", open && "rotate-180")} />
       </button>
       {open && (
         <div className="mt-2 flex flex-wrap gap-2">
-          {BEHAVIOR_EXAMPLES.map((e) => (
+          {items.map((item) => (
             <Badge
-              key={e}
+              key={item.value}
               variant="outline"
               className="cursor-pointer hover:bg-neutral-100"
-              onClick={() => onPick(e)}
+              onClick={() => onPick(item.value)}
             >
-              {e}
+              {item.display}
             </Badge>
           ))}
         </div>
@@ -196,7 +221,8 @@ export default function HabitWizard({ defaults }: { defaults?: WizardDefaults })
               The full version you&apos;re aiming for — e.g. <em>&ldquo;run for 30 minutes&rdquo;</em>.
               A two-minute starter version and your weekly schedule both come later.
             </p>
-            <Examples onPick={setBehavior} />
+            <ChipDisclosure trigger="Need an example?" items={BEHAVIOR_EXAMPLES} onPick={setBehavior} />
+
             <Input
               autoFocus
               value={behavior}
@@ -301,6 +327,7 @@ export default function HabitWizard({ defaults }: { defaults?: WizardDefaults })
               placeholder="Sit down and take three slow breaths."
               rows={2}
             />
+            <ChipDisclosure trigger="See examples" items={TWO_MINUTE_EXAMPLES} onPick={setTwoMinuteVersion} />
           </div>
         )}
 

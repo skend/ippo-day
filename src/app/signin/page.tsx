@@ -18,8 +18,12 @@ export default function SignInPage() {
         >
           Continue with Google
         </button>
-        <a href="/privacy" className="mt-4 block text-xs text-neutral-400 hover:underline">
+        <a href="/privacy" className="text-xs text-neutral-400 hover:underline">
           Privacy
+        </a>
+        <span className="text-xs text-neutral-300">·</span>
+        <a href="/about" className="text-xs text-neutral-400 hover:underline">
+          About
         </a>
       </div>
     </main>

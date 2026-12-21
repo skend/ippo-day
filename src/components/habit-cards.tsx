@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { ChevronDown } from "lucide-react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { setHabitStatus, applySampleHabit, type HabitSummary } from "@/app/actions/habits";
+import { setHabitStatus, deleteHabit, applySampleHabit, type HabitSummary } from "@/app/actions/habits";
 import { habitStatement, cadenceLabel } from "@/lib/habit-statement";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -75,9 +75,24 @@ export function HabitCard({ habit }: { habit: HabitSummary }) {
               </>
             )}
             {habit.status === "ARCHIVED" && (
-              <Button variant="outline" size="sm" disabled={pending} onClick={() => setStatus("ACTIVE")}>
-                Restore
-              </Button>
+              <>
+                <Button variant="outline" size="sm" disabled={pending} onClick={() => setStatus("ACTIVE")}>
+                  Restore
+                </Button>
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  disabled={pending}
+                  onClick={() => {
+                    if (!confirm("Delete this habit and all its check-ins permanently? This cannot be undone.")) return;
+                    startTransition(async () => {
+                      await deleteHabit(habit.id);
+                    });
+                  }}
+                >
+                  Delete
+                </Button>
+              </>
             )}
             <Link href={`/habits/${habit.id}`} className="ml-auto text-xs text-neutral-400 hover:text-neutral-700 hover:underline">
               Heatmap & details →

@@ -127,3 +127,19 @@ export async function setHabitStatus(
   revalidatePath("/today");
   return {};
 }
+
+// Hard delete — available for ARCHIVED habits only. Cascade removes entries
+// and refinement history (schema onDelete: Cascade).
+export async function deleteHabit(habitId: string): Promise<{ error?: string }> {
+  const userId = await requireUserId();
+  const habit = await prisma.habit.findUnique({ where: { id: habitId } });
+  if (!habit || habit.userId !== userId) return { error: "Not found." };
+  if (habit.status !== "ARCHIVED") {
+    return { error: "Archive the habit before deleting it." };
+  }
+
+  await prisma.habit.delete({ where: { id: habitId } });
+  revalidatePath("/habits");
+  revalidatePath("/today");
+  return {};
+}

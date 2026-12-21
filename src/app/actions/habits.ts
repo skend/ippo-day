@@ -85,7 +85,7 @@ export async function createHabit(input: CreateHabitInput): Promise<{ error?: st
   });
   revalidatePath("/habits");
   revalidatePath("/today");
-  return {};
+  redirect("/habits");
 }
 
 // One-click "use this habit" — clones a SampleHabit into the user's habits.

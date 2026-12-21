@@ -53,7 +53,14 @@ export default async function AppLayout({
           <SignOutButton />
         </nav>
       </header>
-      <main className="mx-auto max-w-3xl px-4 py-8">{children}</main>
+      <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8">{children}</main>
+      <footer className="py-6 text-center text-xs text-neutral-300">
+        <Link href="/about" className="hover:underline">About</Link>
+        <span className="mx-1.5">·</span>
+        <Link href="/privacy" className="hover:underline">Privacy</Link>
+        <span className="mx-1.5">·</span>
+        <span>ippo — one step a day</span>
+      </footer>
     </div>
   );
 }

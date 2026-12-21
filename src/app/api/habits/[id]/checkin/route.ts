@@ -72,3 +72,42 @@ export async function POST(
     twoMinuteOnly: entry.twoMinuteOnly,
   });
 }
+
+// DELETE /api/habits/[id]/checkin?dateKey=YYYY-MM-DD — accidental check-in undo.
+// Same 3-day window discipline as POST; idempotent (deleteMany).
+export async function DELETE(
+  request: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  const session = await auth();
+  if (!session?.user?.id) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  const { id } = await params;
+  const habit = await prisma.habit.findUnique({ where: { id } });
+  if (!habit || habit.userId !== session.user.id) {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
+
+  const user = await prisma.user.findUnique({ where: { id: session.user.id } });
+  const tz = user?.timezone ?? "UTC";
+  const today = todayKey(tz);
+
+  const dateParam = new URL(request.url).searchParams.get("dateKey") ?? today;
+  if (!isValidDayKey(dateParam)) {
+    return NextResponse.json({ error: "Invalid dateKey" }, { status: 400 });
+  }
+  const earliest = addDays(today, -3);
+  if (compareKeys(dateParam, earliest) < 0 || compareKeys(dateParam, today) > 0) {
+    return NextResponse.json(
+      { error: `dateKey must be between ${earliest} and ${today}` },
+      { status: 400 }
+    );
+  }
+
+  await prisma.entry.deleteMany({
+    where: { habitId: id, date: dayKeyToStoredDate(dateParam) },
+  });
+
+  return NextResponse.json({ ok: true });
+}

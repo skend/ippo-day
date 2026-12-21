@@ -34,6 +34,17 @@ export default function TodayCard({ habit }: { habit: TodayHabit }) {
     });
   }
 
+  function undo(dateKey?: string) {
+    startTransition(async () => {
+      const qs = dateKey ? `?dateKey=${dateKey}` : "";
+      const res = await fetch(`/api/habits/${habit.id}/checkin${qs}`, { method: "DELETE" });
+      if (res.ok) {
+        setDone(null);
+        router.refresh();
+      }
+    });
+  }
+
   const isDone = done !== null;
 
   return (
@@ -43,8 +54,17 @@ export default function TodayCard({ habit }: { habit: TodayHabit }) {
         {habit.state === "no-cue-today" ? (
           <span className="text-xs text-neutral-400">—</span>
         ) : isDone ? (
-          <span className="flex size-6 items-center justify-center rounded-full bg-green-100 text-green-700">
-            <Check className="size-4" />
+          <span className="flex items-center gap-2">
+            <span className="flex size-6 items-center justify-center rounded-full bg-green-100 text-green-700">
+              <Check className="size-4" />
+            </span>
+            <button
+              onClick={() => undo()}
+              disabled={pending}
+              className="text-xs text-neutral-400 underline-offset-2 hover:underline"
+            >
+              {pending ? "…" : "Undo"}
+            </button>
           </span>
         ) : (
           <div className="flex items-center gap-1.5">

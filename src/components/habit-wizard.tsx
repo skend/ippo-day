@@ -329,8 +329,8 @@ export default function HabitWizard({ defaults }: { defaults?: WizardDefaults })
             />
             {/\band\b/i.test(twoMinuteVersion) && (
               <p className="text-xs text-amber-600">
-                Tip: aim for one action — if it contains &ldquo;and&rdquo;, it&apos;s
-                probably two habits. Create them separately; you can chain them later.
+                Tip: it could probably be easier — try shrinking it to a single
+                action, and save the rest for after the habit sticks.
               </p>
             )}
             <ChipDisclosure trigger="See examples" items={TWO_MINUTE_EXAMPLES} onPick={setTwoMinuteVersion} />

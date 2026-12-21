@@ -1,4 +1,4 @@
-# Ippo
+# ippo
 
 **[ippo.day](https://ippo.day)** — one step a day.
 

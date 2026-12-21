@@ -37,7 +37,7 @@ export default async function AppLayout({
             href="/today"
             className="text-sm font-semibold tracking-tight"
           >
-            Ippo
+            ippo
           </Link>
           <div className="flex flex-1 items-center gap-4">
             {NAV_ITEMS.map((item) => (

@@ -28,7 +28,7 @@ export default async function InvitePage({
         </p>
         <AcceptInviteButton token={token} signedIn={false} />
         <p className="mt-6 text-xs text-neutral-400">
-          <Link href="/about" className="hover:underline">What is Ippo?</Link>
+          <Link href="/about" className="hover:underline">What is ippo?</Link>
         </p>
       </main>
     );
@@ -55,7 +55,7 @@ export default async function InvitePage({
       {valid && inviterName ? (
         <>
           <h1 className="text-2xl font-semibold tracking-tight">
-            {inviterName} invited you to Ippo
+            {inviterName} invited you to ippo
           </h1>
           <p className="mt-3 text-sm text-neutral-500">
             Accept to become accountability friends — you&apos;ll see each
@@ -71,7 +71,7 @@ export default async function InvitePage({
             This link is no longer valid — ask your friend for a fresh one.
           </p>
           <Link href="/today" className="mt-4 inline-block text-sm text-neutral-400 hover:underline">
-            Go to Ippo
+            Go to ippo
           </Link>
         </>
       )}

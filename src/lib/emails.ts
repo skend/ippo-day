@@ -8,7 +8,7 @@ import { Resend } from "resend";
 
 export type EmailKind = "digest" | "refine" | "gentle";
 
-const FROM = process.env.EMAIL_FROM ?? "Ippo <onboarding@resend.dev>";
+const FROM = process.env.EMAIL_FROM ?? "ippo <onboarding@resend.dev>";
 
 export function appUrl(requestUrl?: string): string {
   if (process.env.NEXT_PUBLIC_APP_URL) return process.env.NEXT_PUBLIC_APP_URL;
@@ -20,7 +20,7 @@ function shell(title: string, bodyHtml: string, unsubscribeBase: string): string
   return `<!doctype html>
 <html><body style="margin:0;padding:0;background:#fafafa;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
   <div style="max-width:480px;margin:0 auto;padding:32px 20px;">
-    <p style="margin:0 0 4px;font-size:13px;font-weight:600;color:#171717;">Ippo</p>
+    <p style="margin:0 0 4px;font-size:13px;font-weight:600;color:#171717;">ippo</p>
     <p style="margin:0 0 20px;font-size:11px;color:#a3a3a3;">one step a day</p>
     <h1 style="margin:0 0 12px;font-size:17px;color:#171717;">${title}</h1>
     <div style="font-size:14px;line-height:1.6;color:#404040;">${bodyHtml}</div>
@@ -82,7 +82,7 @@ export function renderDigestEmail(
     <ul style="margin:0 0 16px;padding-left:18px;">${list}</ul>
     <a href="${base}/today"
        style="display:inline-block;background:#171717;color:#fff;padding:10px 16px;border-radius:8px;font-size:14px;text-decoration:none;">
-      Open Ippo
+      Open ippo
     </a>`;
   return { subject: `Today's habits (${habits.length})`, html: shell(title, body, base) };
 }

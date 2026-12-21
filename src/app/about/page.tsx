@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "About — Ippo",
+  title: "About — ippo",
 };
 
 export default function AboutPage() {
   return (
     <main className="mx-auto max-w-2xl px-6 py-16">
-      <h1 className="text-2xl font-semibold tracking-tight">About Ippo</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">About ippo</h1>
 
       {/* The character, large — the visual anchor of the page */}
       <div className="my-10 rounded-2xl border border-neutral-100 bg-white py-12 text-center">
@@ -27,7 +27,7 @@ export default function AboutPage() {
             one step — then take it again tomorrow.
           </p>
           <p className="mt-2">
-            Every habit in Ippo has a two-minute version, because a step you
+            Every habit in ippo has a two-minute version, because a step you
             can always take is a step you always take. Do the smallest version
             and you keep the streak, cast the vote, stay on the path. Most
             days, the small step quietly becomes the full one.
@@ -58,7 +58,7 @@ export default function AboutPage() {
         <section>
           <h2 className="font-semibold text-neutral-900">The method behind it</h2>
           <p className="mt-2">
-            Ippo&apos;s design follows{" "}
+            ippo&apos;s design follows{" "}
             <a
               href="https://jamesclear.com/atomic-habits"
               className="underline underline-offset-2"

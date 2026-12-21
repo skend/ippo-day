@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Ippo",
-    short_name: "Ippo",
+    name: "ippo",
+    short_name: "ippo",
     description: "One step a day.",
     start_url: "/today",
     display: "standalone",

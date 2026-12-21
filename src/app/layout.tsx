@@ -18,7 +18,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Ippo — one step a day",
+  title: "ippo — one step a day",
   description: "One step a day. Habits built with the Atomic Habits method."
 };
 

@@ -1,0 +1,249 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { createHabit } from "@/app/actions/habits";
+import { habitStatement, DAYS } from "@/lib/habit-statement";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
+
+const IDENTITY_SUGGESTIONS = [
+  "a runner", "a reader", "a writer", "a calm person", "an early riser",
+  "a musician", "a good friend", "a present parent", "a lifelong learner",
+];
+
+export type WizardDefaults = Partial<{
+  behavior: string;
+  time: string;
+  location: string;
+  identity: string;
+  twoMinuteVersion: string;
+  reward: string;
+}>;
+
+const STEPS = ["Identity", "Behavior", "Cue", "Make it easy", "Make it satisfying", "Review"] as const;
+
+export default function HabitWizard({ defaults }: { defaults?: WizardDefaults }) {
+  const [step, setStep] = useState(0);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+
+  const [identity, setIdentity] = useState(defaults?.identity ?? "");
+  const [behavior, setBehavior] = useState(defaults?.behavior ?? "");
+  const [time, setTime] = useState(defaults?.time ?? "");
+  const [location, setLocation] = useState(defaults?.location ?? "");
+  const [daysOfWeek, setDaysOfWeek] = useState(127);
+  const [twoMinuteVersion, setTwoMinuteVersion] = useState(defaults?.twoMinuteVersion ?? "");
+  const [reward, setReward] = useState(defaults?.reward ?? "");
+  const [bundleNote, setBundleNote] = useState("");
+  const [environmentTweak, setEnvironmentTweak] = useState("");
+
+  const canAdvance = (() => {
+    switch (step) {
+      case 0: return identity.trim().length > 0;
+      case 1: return behavior.trim().length > 0;
+      case 2: return time.trim().length > 0 && location.trim().length > 0 && daysOfWeek > 0;
+      case 3: return twoMinuteVersion.trim().length > 0; // mandatory: no skipping
+      case 4: return reward.trim().length > 0;
+      default: return true;
+    }
+  })();
+
+  function toggleDay(bit: number) {
+    setDaysOfWeek((d) => d ^ bit);
+  }
+
+  function submit() {
+    setError(null);
+    startTransition(async () => {
+      const result = await createHabit({
+        behavior, time, location, identity,
+        twoMinuteVersion, reward, bundleNote, environmentTweak,
+        daysOfWeek,
+      });
+      if (result?.error) setError(result.error);
+    });
+  }
+
+  const statement = habitStatement(behavior.trim() || "___", time.trim() || "TIME", location.trim() || "LOCATION");
+
+  return (
+    <Card className="max-w-xl">
+      <CardContent className="pt-6">
+        {/* Progress */}
+        <div className="mb-6 flex items-center gap-1.5">
+          {STEPS.map((s, i) => (
+            <div key={s} className={`h-1 flex-1 rounded-full ${i <= step ? "bg-neutral-900" : "bg-neutral-200"}`} />
+          ))}
+        </div>
+        <p className="mb-4 text-xs uppercase tracking-wide text-neutral-400">
+          Step {step + 1} of {STEPS.length} · {STEPS[step]}
+        </p>
+
+        {step === 0 && (
+          <div className="space-y-4">
+            <h2 className="text-lg font-semibold">I&apos;m becoming…</h2>
+            <p className="text-sm text-neutral-500">
+              Habit change is identity change. Pick the type of person this habit belongs to.
+            </p>
+            <Input
+              autoFocus
+              value={identity}
+              onChange={(e) => setIdentity(e.target.value)}
+              placeholder="a runner"
+            />
+            <div className="flex flex-wrap gap-2">
+              {IDENTITY_SUGGESTIONS.map((s) => (
+                <Badge
+                  key={s}
+                  variant="outline"
+                  className="cursor-pointer hover:bg-neutral-100"
+                  onClick={() => setIdentity(s)}
+                >
+                  {s}
+                </Badge>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {step === 1 && (
+          <div className="space-y-4">
+            <h2 className="text-lg font-semibold">What will you do?</h2>
+            <p className="text-sm text-neutral-500">Keep it small and concrete. Habits you can&apos;t shrink don&apos;t stick.</p>
+            <Input
+              autoFocus
+              value={behavior}
+              onChange={(e) => setBehavior(e.target.value)}
+              placeholder="meditate for two minutes"
+            />
+          </div>
+        )}
+
+        {step === 2 && (
+          <div className="space-y-4">
+            <h2 className="text-lg font-semibold">When and where?</h2>
+            <p className="text-sm text-neutral-500">
+              Time and place make the cue obvious — the habit statement assembles itself:
+            </p>
+            <p className="rounded-lg bg-neutral-50 p-3 text-sm italic">{statement}</p>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label htmlFor="habit-time">When</Label>
+                <Input id="habit-time" type="time" value={time} onChange={(e) => setTime(e.target.value)} />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="habit-location">Where</Label>
+                <Input id="habit-location" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="the kitchen chair" />
+              </div>
+            </div>
+            <div className="space-y-1.5">
+              <Label>Which days?</Label>
+              <div className="flex flex-wrap gap-2">
+                {DAYS.map((d) => (
+                  <label
+                    key={d.bit}
+                    className={`flex cursor-pointer items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-sm ${
+                      daysOfWeek & d.bit ? "border-neutral-900 bg-neutral-900 text-white" : "border-neutral-200"
+                    }`}
+                  >
+                    <Checkbox
+                      checked={(daysOfWeek & d.bit) !== 0}
+                      onCheckedChange={() => toggleDay(d.bit)}
+                      className="sr-only"
+                    />
+                    {d.label}
+                  </label>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {step === 3 && (
+          <div className="space-y-4">
+            <h2 className="text-lg font-semibold">Make it easy — the two-minute version</h2>
+            <p className="text-sm text-neutral-500">
+              What&apos;s the smallest version that still counts? This is mandatory — a habit
+              you can&apos;t start in two minutes is a habit that won&apos;t start at all.
+            </p>
+            <Textarea
+              autoFocus
+              value={twoMinuteVersion}
+              onChange={(e) => setTwoMinuteVersion(e.target.value)}
+              placeholder="Sit down and take three slow breaths."
+              rows={2}
+            />
+          </div>
+        )}
+
+        {step === 4 && (
+          <div className="space-y-4">
+            <h2 className="text-lg font-semibold">Make it satisfying</h2>
+            <p className="text-sm text-neutral-500">What happens immediately afterwards? What&apos;s rewarded is repeated.</p>
+            <div className="space-y-1.5">
+              <Label htmlFor="habit-reward">Immediate reward</Label>
+              <Input
+                id="habit-reward"
+                autoFocus
+                value={reward}
+                onChange={(e) => setReward(e.target.value)}
+                placeholder="Check it off and enjoy your morning coffee."
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="habit-bundle">Temptation bundling <span className="text-neutral-400">(optional)</span></Label>
+              <Input
+                id="habit-bundle"
+                value={bundleNote}
+                onChange={(e) => setBundleNote(e.target.value)}
+                placeholder="Only listen to my favorite podcast while doing this."
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="habit-env">One environment tweak <span className="text-neutral-400">(optional)</span></Label>
+              <Input
+                id="habit-env"
+                value={environmentTweak}
+                onChange={(e) => setEnvironmentTweak(e.target.value)}
+                placeholder="Leave the guitar out of its case, in sight."
+              />
+            </div>
+          </div>
+        )}
+
+        {step === 5 && (
+          <div className="space-y-4">
+            <h2 className="text-lg font-semibold">Review</h2>
+            <p className="rounded-lg bg-neutral-50 p-3 text-sm italic">{statement}</p>
+            <dl className="space-y-2 text-sm">
+              <div className="flex gap-2"><dt className="w-28 shrink-0 font-medium text-neutral-500">Identity</dt><dd>{identity}</dd></div>
+              <div className="flex gap-2"><dt className="w-28 shrink-0 font-medium text-neutral-500">Cadence</dt><dd>{DAYS.filter((d) => daysOfWeek & d.bit).map((d) => d.label).join(", ")}</dd></div>
+              <div className="flex gap-2"><dt className="w-28 shrink-0 font-medium text-neutral-500">Two-minute</dt><dd>{twoMinuteVersion}</dd></div>
+              <div className="flex gap-2"><dt className="w-28 shrink-0 font-medium text-neutral-500">Reward</dt><dd>{reward}</dd></div>
+              {bundleNote && <div className="flex gap-2"><dt className="w-28 shrink-0 font-medium text-neutral-500">Bundle</dt><dd>{bundleNote}</dd></div>}
+              {environmentTweak && <div className="flex gap-2"><dt className="w-28 shrink-0 font-medium text-neutral-500">Environment</dt><dd>{environmentTweak}</dd></div>}
+            </dl>
+          </div>
+        )}
+
+        {error && <p className="mt-4 text-sm text-red-600">{error}</p>}
+
+        <div className="mt-6 flex justify-between">
+          <Button variant="ghost" disabled={step === 0 || pending} onClick={() => setStep((s) => s - 1)}>
+            Back
+          </Button>
+          {step < STEPS.length - 1 ? (
+            <Button disabled={!canAdvance} onClick={() => setStep((s) => s + 1)}>Next</Button>
+          ) : (
+            <Button disabled={pending} onClick={submit}>{pending ? "Creating…" : "Create habit"}</Button>
+          )}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}

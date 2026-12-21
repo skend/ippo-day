@@ -37,16 +37,16 @@ export default async function TodayPage() {
         </p>
       </div>
 
+      {/* The vote ledger: the one saturated element on this page (ADR visual stimulus) */}
+      <div className="mb-4 rounded-2xl border border-neutral-100 bg-white p-4">
+        <ProgressBlocks days={progress.days} todayKey={data.today} />
+      </div>
+
       {data.identityVotes.length > 0 && (
-        <div className="mb-4">
+        <div className="mb-8">
           <Affirmations votes={data.identityVotes} />
         </div>
       )}
-
-      {/* The vote ledger: the one saturated element on this page (ADR visual stimulus) */}
-      <div className="mb-8 rounded-2xl border border-neutral-100 bg-white p-4">
-        <ProgressBlocks days={progress.days} todayKey={data.today} />
-      </div>
 
       {data.habits.length === 0 ? (
         <div className="py-16 text-center">

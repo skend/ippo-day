@@ -5,8 +5,7 @@ import { useState, useTransition } from "react";
 import type { TodayHabit, PausedHabit } from "@/lib/today-data";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
-import { Check, CircleHelp, Moon, X } from "lucide-react";
+import { Check, Moon, X } from "lucide-react";
 
 // One-tap check-in; recovery affordance = the two-minute version (ADR).
 export default function TodayCard({ habit }: { habit: TodayHabit }) {
@@ -48,50 +47,55 @@ export default function TodayCard({ habit }: { habit: TodayHabit }) {
   const isDone = done !== null;
 
   return (
-    <Card className="px-4 py-3">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        {/* The tick toggle: red X idle → grey question mark on hover → green tick when done */}
+    <div className="overflow-hidden rounded-xl border border-neutral-200 transition hover:border-neutral-300">
+      {/* The whole row is the tap target: hover or click anywhere to toggle */}
+      <button
+        onClick={() => (isDone ? undo() : checkIn())}
+        disabled={pending}
+        aria-pressed={isDone}
+        title={isDone ? "Mark incomplete" : "Mark complete"}
+        className="group flex w-full items-center gap-x-3 px-4 py-3 text-left transition-colors hover:bg-neutral-50 disabled:opacity-50"
+      >
+        {/* The tick toggle: red X idle → grey ? on hover (scale+fade) → green tick */}
         {habit.state === "no-cue-today" ? (
           <span className="text-xs text-neutral-300">—</span>
         ) : (
-          <button
-            onClick={() => (isDone ? undo() : checkIn())}
-            disabled={pending}
-            aria-pressed={isDone}
-            title={isDone ? "Mark incomplete" : "Mark complete"}
-            className={`group flex size-7 shrink-0 items-center justify-center rounded-full border-2 transition-all active:scale-90 disabled:opacity-50 ${
+          <span
+            className={`flex size-7 shrink-0 items-center justify-center rounded-full border-2 transition-colors ${
               isDone
                 ? "border-green-200 bg-green-100 text-green-700"
-                : "border-neutral-200 bg-white text-neutral-300 hover:border-neutral-300"
+                : "border-neutral-200 bg-white text-neutral-300"
             }`}
           >
             {isDone ? (
-              <Check className="size-4" />
+              <Check className="size-4 animate-in fade-in zoom-in-50 duration-200" />
             ) : (
-              <span className="relative block size-4">
-                <X className="absolute inset-0 size-4 transition-opacity group-hover:opacity-0" />
-                <CircleHelp className="absolute inset-0 size-4 text-neutral-400 opacity-0 transition-opacity group-hover:opacity-100" />
+              <span className="relative flex size-4 items-center justify-center">
+                <X className="absolute size-4 transition-all duration-200 group-hover:scale-50 group-hover:opacity-0" />
+                <span className="absolute text-[15px] font-semibold leading-none text-neutral-400 opacity-0 scale-150 transition-all duration-200 group-hover:scale-100 group-hover:opacity-100">
+                  ?
+                </span>
               </span>
             )}
-          </button>
+          </span>
         )}
 
         {/* Statement + meta */}
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm">{habit.statement}</p>
-          <p className="truncate text-xs text-neutral-500">
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm">{habit.statement}</span>
+          <span className="block truncate text-xs text-neutral-500">
             I&apos;m becoming {habit.identity} · streak {habit.currentStreak.value}{" "}
             {habit.currentStreak.unit}{habit.currentStreak.value === 1 ? "" : "s"} ·{" "}
             {habit.thisWeek.completed}/{habit.thisWeek.expected} this week
             {habit.flexedThisWeek > 0 && ` · ${habit.flexedThisWeek} flexed`}
-          </p>
-        </div>
+          </span>
+        </span>
 
         <Badge variant="outline" className="shrink-0">{habit.time}</Badge>
-      </div>
+      </button>
 
       {habit.nmtWarning && !isDone && (
-        <div className="mt-2 flex flex-wrap items-center gap-2 rounded-md bg-amber-50 border border-amber-200 px-2.5 py-1.5">
+        <div className="mx-4 mb-3 flex flex-wrap items-center gap-2 rounded-md bg-amber-50 border border-amber-200 px-2.5 py-1.5">
           <p className="text-xs text-amber-800">
             <strong>Never miss twice</strong> — the 2-minute version gets you back on track.
           </p>
@@ -102,7 +106,7 @@ export default function TodayCard({ habit }: { habit: TodayHabit }) {
       )}
 
       {!isDone && habit.backfillCandidates.length > 0 && (
-        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+        <div className="mx-4 mb-3 flex flex-wrap items-center gap-1.5">
           <span className="text-xs text-neutral-400">Missed recently?</span>
           {habit.backfillCandidates.map((c) => (
             <Button
@@ -118,7 +122,7 @@ export default function TodayCard({ habit }: { habit: TodayHabit }) {
           ))}
         </div>
       )}
-    </Card>
+    </div>
   );
 }
 

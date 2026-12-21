@@ -73,7 +73,7 @@ export default async function TodayPage() {
         </div>
       ) : (
         <div className="space-y-8">
-          <section className="space-y-3">
+          <section className="space-y-2">
             {scheduled.map((h) => (
               <TodayCard key={h.id} habit={h} />
             ))}

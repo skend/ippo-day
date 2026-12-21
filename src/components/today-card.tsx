@@ -5,7 +5,7 @@ import { useState, useTransition } from "react";
 import type { TodayHabit, PausedHabit } from "@/lib/today-data";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Check, Moon } from "lucide-react";
 
 // One-tap check-in; recovery affordance = the two-minute version (ADR).
@@ -37,74 +37,68 @@ export default function TodayCard({ habit }: { habit: TodayHabit }) {
   const isDone = done !== null;
 
   return (
-    <Card className={habit.nmtWarning ? "border-amber-400" : undefined}>
-      <CardContent className="pt-5 pb-5">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-sm font-medium">{habit.statement}</p>
-            <p className="mt-1 text-xs text-neutral-500">
-              I&apos;m becoming {habit.identity} · streak {habit.currentStreak.value}{" "}
-              {habit.currentStreak.unit}
-              {habit.currentStreak.value === 1 ? "" : "s"} · this week{" "}
-              {habit.thisWeek.completed}/{habit.thisWeek.expected}
-              {habit.flexedThisWeek > 0 && ` · ${habit.flexedThisWeek} flexed`}
-            </p>
+    <Card className="px-4 py-3">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        {/* Action cluster */}
+        {habit.state === "no-cue-today" ? (
+          <span className="text-xs text-neutral-400">—</span>
+        ) : isDone ? (
+          <span className="flex size-6 items-center justify-center rounded-full bg-green-100 text-green-700">
+            <Check className="size-4" />
+          </span>
+        ) : (
+          <div className="flex items-center gap-1.5">
+            <Button size="sm" disabled={pending} onClick={() => checkIn()}>
+              {pending ? "…" : "Check in"}
+            </Button>
+            <Button size="sm" variant="ghost" disabled={pending} onClick={() => checkIn(undefined, true)}>
+              2-min
+            </Button>
           </div>
-          <Badge variant="outline" className="shrink-0">{habit.time}</Badge>
+        )}
+
+        {/* Statement + meta */}
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm">{habit.statement}</p>
+          <p className="truncate text-xs text-neutral-500">
+            I&apos;m becoming {habit.identity} · streak {habit.currentStreak.value}{" "}
+            {habit.currentStreak.unit}{habit.currentStreak.value === 1 ? "" : "s"} ·{" "}
+            {habit.thisWeek.completed}/{habit.thisWeek.expected} this week
+            {habit.flexedThisWeek > 0 && ` · ${habit.flexedThisWeek} flexed`}
+          </p>
         </div>
 
-        {habit.nmtWarning && !isDone && (
-          <div className="mt-3 rounded-lg bg-amber-50 border border-amber-200 p-3">
-            <p className="text-sm text-amber-800">
-              You missed your last expected day. <strong>Never miss twice</strong> —
-              do the two-minute version now and you&apos;re back on track.
-            </p>
-            <Button size="sm" className="mt-2" disabled={pending} onClick={() => checkIn(undefined, true)}>
-              Do the 2-minute version
-            </Button>
-          </div>
-        )}
+        <Badge variant="outline" className="shrink-0">{habit.time}</Badge>
+      </div>
 
-        {habit.state === "no-cue-today" ? (
-          <p className="mt-3 text-xs text-neutral-400">Not scheduled today.</p>
-        ) : isDone ? (
-          <p className="mt-3 text-sm text-green-700">
-            <Check className="mr-1 inline size-4" />
-            {done!.twoMinuteOnly ? "Done (two-minute version)" : "Done"}
+      {habit.nmtWarning && !isDone && (
+        <div className="mt-2 flex flex-wrap items-center gap-2 rounded-md bg-amber-50 border border-amber-200 px-2.5 py-1.5">
+          <p className="text-xs text-amber-800">
+            <strong>Never miss twice</strong> — the 2-minute version gets you back on track.
           </p>
-        ) : (
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            <Button size="sm" disabled={pending} onClick={() => checkIn()}>
-              {pending ? "Checking in…" : "Check in"}
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              disabled={pending}
-              onClick={() => checkIn(undefined, true)}
-            >
-              Log 2-minute version
-            </Button>
-          </div>
-        )}
+          <Button size="sm" className="h-6 px-2 text-xs" disabled={pending} onClick={() => checkIn(undefined, true)}>
+            Do it now
+          </Button>
+        </div>
+      )}
 
-        {!isDone && habit.backfillCandidates.length > 0 && (
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            <span className="text-xs text-neutral-400">Missed recently?</span>
-            {habit.backfillCandidates.map((c) => (
-              <Button
-                key={c.dateKey}
-                size="sm"
-                variant="outline"
-                disabled={pending}
-                onClick={() => checkIn(c.dateKey)}
-              >
-                Log {c.label}
-              </Button>
-            ))}
-          </div>
-        )}
-      </CardContent>
+      {!isDone && habit.backfillCandidates.length > 0 && (
+        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+          <span className="text-xs text-neutral-400">Missed recently?</span>
+          {habit.backfillCandidates.map((c) => (
+            <Button
+              key={c.dateKey}
+              size="sm"
+              variant="outline"
+              className="h-6 px-2 text-xs"
+              disabled={pending}
+              onClick={() => checkIn(c.dateKey)}
+            >
+              Log {c.label}
+            </Button>
+          ))}
+        </div>
+      )}
     </Card>
   );
 }

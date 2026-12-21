@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { ChevronDown } from "lucide-react";
+import { Check, ChevronDown } from "lucide-react";
 import { cn } from "cn";
 import { createHabit } from "@/app/actions/habits";
 import { habitStatement, DAYS } from "@/lib/habit-statement";
@@ -106,7 +106,7 @@ export default function HabitWizard({ defaults }: { defaults?: WizardDefaults })
 
   const [identity, setIdentity] = useState(defaults?.identity ?? "");
   const [behavior, setBehavior] = useState(defaults?.behavior ?? "");
-  const [time, setTime] = useState(defaults?.time ?? "");
+  const [time, setTime] = useState(defaults?.time ?? "12:00");
   const { prep: initPrep, noun: initNoun } = splitLocation(defaults?.location ?? "");
   const [locationPrep, setLocationPrep] = useState<LocationPrep>(initPrep);
   const [locationNoun, setLocationNoun] = useState(initNoun);
@@ -215,8 +215,14 @@ export default function HabitWizard({ defaults }: { defaults?: WizardDefaults })
             <p className="rounded-lg bg-neutral-50 p-3 text-sm italic">{statement}</p>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label htmlFor="habit-time">When</Label>
-                <Input id="habit-time" type="time" value={time} onChange={(e) => setTime(e.target.value)} />
+                <Label htmlFor="habit-time">When (24-hour)</Label>
+                <Input
+                  id="habit-time"
+                  value={time}
+                  onChange={(e) => setTime(e.target.value)}
+                  placeholder="13:45"
+                  inputMode="numeric"
+                />
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="habit-location">Where</Label>
@@ -234,7 +240,7 @@ export default function HabitWizard({ defaults }: { defaults?: WizardDefaults })
               </div>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="habit-prep">Where-word</Label>
+              <Label htmlFor="habit-prep">Preposition</Label>
               <Select
                 value={locationPrep}
                 onValueChange={(v) => setLocationPrep(v as LocationPrep)}
@@ -245,31 +251,37 @@ export default function HabitWizard({ defaults }: { defaults?: WizardDefaults })
                 <SelectContent>
                   {PREPOSITIONS.map((p) => (
                     <SelectItem key={p} value={p}>
-                      {p} — as in {p} the kitchen
+                      {p}
                     </SelectItem>
                   ))}
-                  <SelectItem value="none">No where-word — I&apos;ll type it myself</SelectItem>
+                  <SelectItem value="none">None (already in the text)</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-1.5">
               <Label>Which days?</Label>
               <div className="flex flex-wrap gap-2">
-                {DAYS.map((d) => (
-                  <label
-                    key={d.bit}
-                    className={`flex cursor-pointer items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-sm ${
-                      daysOfWeek & d.bit ? "border-neutral-900 bg-neutral-900 text-white" : "border-neutral-200"
-                    }`}
-                  >
-                    <Checkbox
-                      checked={(daysOfWeek & d.bit) !== 0}
-                      onCheckedChange={() => toggleDay(d.bit)}
-                      className="sr-only"
-                    />
-                    {d.label}
-                  </label>
-                ))}
+                {DAYS.map((d) => {
+                  const selected = (daysOfWeek & d.bit) !== 0;
+                  return (
+                    <label
+                      key={d.bit}
+                      className={`flex cursor-pointer items-center gap-1 rounded-md border px-2.5 py-1.5 text-sm transition ${
+                        selected
+                          ? "border-neutral-900 bg-neutral-900 text-white"
+                          : "border-neutral-200 bg-white text-neutral-500 hover:border-neutral-400"
+                      }`}
+                    >
+                      <Checkbox
+                        checked={selected}
+                        onCheckedChange={() => toggleDay(d.bit)}
+                        className="sr-only"
+                      />
+                      {selected && <Check className="size-3.5" />}
+                      {d.label}
+                    </label>
+                  );
+                })}
               </div>
             </div>
           </div>

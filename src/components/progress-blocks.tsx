@@ -1,12 +1,12 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import type { ProgressDay } from "@/lib/progress-data";
 
 // ── The vote ledger (GitHub-graph styling) ──────────────────────────────────
-// Discrete color steps like GitHub's contribution graph, but our scale is
-// red → magenta → purple by day completion ratio. Empty = neutral grey;
-// fully-flexed = hollow (forgiveness visible, neutral).
+// Discrete color steps: red → magenta → purple by day completion ratio.
+// No labels, no toggle: the grid self-sizes to the viewport (anchored to
+// today), re-computing on resize. Empty = neutral grey; flexed = hollow.
 
 const RED_HUE = 25;
 const PURPLE_HUE = 300;
@@ -19,22 +19,32 @@ function stepColor(score: number): string {
   return `oklch(${lightness.toFixed(3)} ${chroma.toFixed(3)} ${hue.toFixed(1)})`;
 }
 
-// Five discrete levels, GitHub-style.
 const LEVELS = [0, 0.25, 0.5, 0.75, 1].map((s) => stepColor(s));
-const EMPTY = "oklch(0.945 0 0)"; // near-GitHub #ebedf0
+const EMPTY = "oklch(0.945 0 0)";
+
+const BLOCK = 11;
+const GAP = 3;
+const COL = BLOCK + GAP;
+const MIN_WEEKS = 8;
+const MAX_WEEKS = 52;
+
+// Viewport width as an external store — hydration-safe (server snapshot null)
+// and reactive to resizing without setState-in-effect.
+function subscribeResize(onChange: () => void) {
+  window.addEventListener("resize", onChange, { passive: true });
+  return () => window.removeEventListener("resize", onChange);
+}
 
 function levelFor(day: ProgressDay): number {
-  // score 0 → level 0 (red) … 1 → level 4 (purple)
   return Math.min(4, Math.max(0, Math.round((day.score ?? 0) * 4)));
 }
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const BLOCK = 11; // px
-const GAP = 3;
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 function tooltip(d: ProgressDay): string {
   const date = new Date(`${d.key}T00:00:00.000Z`);
-  const label = `${["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][date.getUTCDay()]} ${MONTHS[date.getUTCMonth()]} ${date.getUTCDate()}`;
+  const label = `${WEEKDAYS[date.getUTCDay()]} ${MONTHS[date.getUTCMonth()]} ${date.getUTCDate()}`;
   if (d.expected === 0) return `${label} · no habits yet`;
   if (d.allFlexed) return `${label} · flexed`;
   return `${label} · ${d.completed}/${d.expected} habits`;
@@ -47,13 +57,25 @@ export default function ProgressBlocks({
   days: ProgressDay[];
   todayKey: string;
 }) {
-  const [showYear, setShowYear] = useState(true);
+  const windowWidth = useSyncExternalStore(
+    subscribeResize,
+    () => window.innerWidth,
+    () => null // server: render nothing yet, avoid hydration mismatch
+  );
 
-  // Columns of 7 (Mon-start); GitHub shows a year by default.
+  // Available width inside max-w-3xl page px + card padding; reserve room for
+  // the legend's breathing space. One column under full width as safety margin.
+  const weeks = useMemo(() => {
+    if (windowWidth === null) return null;
+    const contentWidth = Math.min(windowWidth, 768) - 66;
+    const fit = Math.floor(contentWidth / COL) - 1;
+    return Math.min(MAX_WEEKS, Math.max(MIN_WEEKS, fit));
+  }, [windowWidth]);
+
+  // Columns of 7 (Mon-start), chronological.
   const columns = useMemo(() => {
     const cols: (ProgressDay | null)[][] = [];
     let col: (ProgressDay | null)[] = [];
-    // Align the first column to Monday.
     const first = days[0];
     if (first) {
       const offset = (new Date(`${first.key}T00:00:00.000Z`).getUTCDay() + 6) % 7;
@@ -71,113 +93,60 @@ export default function ProgressBlocks({
   }, [days]);
 
   const visible = useMemo(
-    () => (showYear ? columns : columns.slice(Math.max(0, columns.length - 26))),
-    [columns, showYear]
+    () => (weeks === null ? null : columns.slice(Math.max(0, columns.length - weeks))),
+    [columns, weeks]
   );
-
-  // Month labels: x-position of the first column starting a new month.
-  const monthLabels = useMemo(() => {
-    const out: { x: number; label: string }[] = [];
-    visible.forEach((col, c) => {
-      const cell = col.find((d) => d !== null);
-      if (!cell) return;
-      const prevCol = visible[c - 1];
-      const prev = prevCol?.find((d) => d !== null);
-      if (!prev || prev.key.slice(0, 7) !== cell.key.slice(0, 7)) {
-        const m = MONTHS[new Date(`${cell.key}T00:00:00.000Z`).getUTCMonth()];
-        if (out.length === 0 || out[out.length - 1].label !== m) {
-          out.push({ x: c * (BLOCK + GAP), label: m });
-        }
-      }
-    });
-    return out;
-  }, [visible]);
 
   return (
     <section aria-label="Progress calendar">
-      <div className="mb-3 flex items-baseline justify-between">
-        <h2 className="text-sm font-medium text-neutral-700">Every square is a day&apos;s votes</h2>
-        <button
-          onClick={() => setShowYear((s) => !s)}
-          className="text-xs text-neutral-400 underline-offset-2 hover:underline"
+      <h2 className="mb-3 text-sm font-medium text-neutral-700">Every square is a day&apos;s votes</h2>
+
+      {/* Fixed-height placeholder until the viewport width is known (no jump) */}
+      {visible === null ? (
+        <div style={{ height: 7 * BLOCK + 6 * GAP }} aria-hidden />
+      ) : (
+        <div className="grid"
+          style={{
+            gridAutoFlow: "column",
+            gridTemplateRows: `repeat(7, ${BLOCK}px)`,
+            gridAutoColumns: `${BLOCK}px`,
+            columnGap: GAP,
+            rowGap: GAP,
+            justifyContent: "end", // anchor to today on the right
+          }}
         >
-          {showYear ? "Half year" : "Full year"}
-        </button>
-      </div>
-
-      <div className="overflow-x-auto pb-1">
-        <div className="inline-block">
-          {/* Month labels */}
-          <div className="relative mb-1" style={{ height: 14, marginLeft: 26 }}>
-            {monthLabels.map((m, i) => (
-              <span
-                key={i}
-                className="absolute top-0 text-[10px] leading-[14px] text-neutral-400"
-                style={{ left: m.x }}
-              >
-                {m.label}
-              </span>
-            ))}
-          </div>
-
-          <div className="flex">
-            {/* Weekday labels (Mon / Wed / Fri rows) */}
-            <div
-              className="mr-[3px] shrink-0 text-[10px] text-neutral-400"
-              style={{ width: 23, display: "grid", gridTemplateRows: `repeat(7, ${BLOCK}px)`, rowGap: GAP }}
-            >
-              {["Mon", "", "Wed", "", "Fri", "", ""].map((label, i) => (
-                <div key={i} className="leading-[11px]">{label}</div>
-              ))}
-            </div>
-
-            {/* Blocks */}
-            <div
-              className="grid"
-              style={{
-                gridAutoFlow: "column",
-                gridTemplateRows: `repeat(7, ${BLOCK}px)`,
-                gridAutoColumns: `${BLOCK}px`,
-                columnGap: GAP,
-                rowGap: GAP,
-              }}
-            >
-              {visible.flat().map((d, i) => {
-                if (!d) return <div key={`pad-${i}`} style={{ width: BLOCK, height: BLOCK }} />;
-                const isToday = d.key === todayKey;
-                let background = EMPTY;
-                let boxShadow: string | undefined;
-                if (d.expected > 0) {
-                  if (d.allFlexed) {
-                    background = "oklch(0.96 0.015 300)";
-                    boxShadow = "inset 0 0 0 1.5px oklch(0.88 0.03 300)";
-                  } else {
-                    background = LEVELS[levelFor(d)];
-                  }
-                }
-                return (
-                  <div
-                    key={d.key}
-                    title={tooltip(d)}
-                    style={{
-                      width: BLOCK,
-                      height: BLOCK,
-                      borderRadius: 2,
-                      background,
-                      boxShadow: isToday
-                        ? "0 0 0 1.5px oklch(0.45 0 0)"
-                        : boxShadow,
-                    }}
-                  />
-                );
-              })}
-            </div>
-          </div>
+          {visible.flat().map((d, i) => {
+            if (!d) return <div key={`pad-${i}`} style={{ width: BLOCK, height: BLOCK }} />;
+            const isToday = d.key === todayKey;
+            let background = EMPTY;
+            let boxShadow: string | undefined;
+            if (d.expected > 0) {
+              if (d.allFlexed) {
+                background = "oklch(0.96 0.015 300)";
+                boxShadow = "inset 0 0 0 1.5px oklch(0.88 0.03 300)";
+              } else {
+                background = LEVELS[levelFor(d)];
+              }
+            }
+            return (
+              <div
+                key={d.key}
+                title={tooltip(d)}
+                style={{
+                  width: BLOCK,
+                  height: BLOCK,
+                  borderRadius: 2,
+                  background,
+                  boxShadow: isToday ? "0 0 0 1.5px oklch(0.45 0 0)" : boxShadow,
+                }}
+              />
+            );
+          })}
         </div>
-      </div>
+      )}
 
       {/* Legend */}
-      <div className="mt-2 flex items-center gap-1.5 text-[10px] text-neutral-400">
+      <div className="mt-3 flex items-center gap-1.5 text-[10px] text-neutral-400">
         <span>none</span>
         {LEVELS.map((c) => (
           <div key={c} className="size-[11px] rounded-[2px]" style={{ background: c }} />

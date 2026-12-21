@@ -137,7 +137,7 @@ export default function ProgressBlocks({
                   height: BLOCK,
                   borderRadius: 2,
                   background,
-                  boxShadow: isToday ? "0 0 0 1.5px oklch(0.45 0 0)" : boxShadow,
+                  boxShadow: isToday ? "0 0 0 1.5px oklch(0.62 0 0)" : boxShadow,
                 }}
               />
             );

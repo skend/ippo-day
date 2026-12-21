@@ -58,7 +58,7 @@ export default async function HabitsPage() {
           <section>
             <h2 className="mb-3 text-sm font-medium text-neutral-400 uppercase tracking-wide">Active ({active.length})</h2>
             {active.length > 0 ? (
-              <div className="grid gap-4">{active.map((h) => <HabitCard key={h.id} habit={h} />)}</div>
+              <div className="grid gap-2">{active.map((h) => <HabitCard key={h.id} habit={h} />)}</div>
             ) : (
               <p className="text-sm text-neutral-400">None — archive and pause live further down.</p>
             )}
@@ -66,13 +66,13 @@ export default async function HabitsPage() {
           {paused.length > 0 && (
             <section>
               <h2 className="mb-3 text-sm font-medium text-neutral-400 uppercase tracking-wide">Paused ({paused.length})</h2>
-              <div className="grid gap-4">{paused.map((h) => <HabitCard key={h.id} habit={h} />)}</div>
+              <div className="grid gap-2">{paused.map((h) => <HabitCard key={h.id} habit={h} />)}</div>
             </section>
           )}
           {archived.length > 0 && (
             <section>
               <h2 className="mb-3 text-sm font-medium text-neutral-400 uppercase tracking-wide">Archived ({archived.length})</h2>
-              <div className="grid gap-4">{archived.map((h) => <HabitCard key={h.id} habit={h} />)}</div>
+              <div className="grid gap-2">{archived.map((h) => <HabitCard key={h.id} habit={h} />)}</div>
             </section>
           )}
         </div>

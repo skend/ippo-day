@@ -4,6 +4,8 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 import { HabitCard } from "@/components/habit-cards";
+import { adherence, type EntryFlag } from "@/lib/streaks";
+import { todayKey, storedDateToDayKey, addDays, compareKeys } from "@/lib/dates";
 import type { HabitSummary } from "@/app/actions/habits";
 
 export const instant = false;
@@ -36,6 +38,39 @@ export default async function HabitsPage() {
   const paused = habits.filter((h) => h.status === "PAUSED").map(toSummary);
   const archived = habits.filter((h) => h.status === "ARCHIVED").map(toSummary);
 
+  // Weekly scorecard (ADR 5.2/5.3): adherence per active habit; struggling
+  // habits (<30%, evaluable) get a "what to change?" handoff to refinement.
+  const user = await prisma.user.findUnique({
+    where: { id: session.user.id },
+    select: { id: true, timezone: true },
+  });
+  const today = todayKey(user?.timezone ?? "UTC");
+  const lookback = addDays(today, -60);
+  const scoreRows = await prisma.entry.findMany({
+    where: { habit: { userId: user!.id }, date: { gte: new Date(`${lookback}T00:00:00.000Z`) } },
+    select: { habitId: true, date: true, completed: true, twoMinuteOnly: true, backfilled: true },
+  });
+  const scoreEntries = new Map<string, Map<string, EntryFlag>>();
+  for (const e of scoreRows) {
+    const key = storedDateToDayKey(e.date);
+    if (compareKeys(key, today) > 0) continue;
+    let m = scoreEntries.get(e.habitId);
+    if (!m) scoreEntries.set(e.habitId, (m = new Map()));
+    m.set(key, { completed: e.completed, twoMinuteOnly: e.twoMinuteOnly, backfilled: e.backfilled });
+  }
+  const struggling = habits
+    .filter((h) => h.status === "ACTIVE")
+    .map((h) => ({
+      id: h.id,
+      behavior: h.behavior,
+      adherence: adherence(
+        { daysOfWeek: h.daysOfWeek, anchorKey: storedDateToDayKey(h.createdAt) },
+        scoreEntries.get(h.id) ?? new Map(),
+        today
+      ),
+    }))
+    .filter((s) => s.adherence !== null && s.adherence.ratio < 0.3);
+
   return (
     <div>
       <div className="mb-6 flex items-center justify-between">
@@ -55,6 +90,30 @@ export default async function HabitsPage() {
         </div>
       ) : (
         <div className="space-y-8">
+          {struggling.length > 0 && (
+            <section className="rounded-xl border border-amber-200 bg-amber-50 p-4">
+              <h2 className="text-sm font-medium text-amber-800">Struggling habits</h2>
+              <p className="mt-1 text-xs text-amber-700">
+                Low adherence over your recent window — a good moment to refine rather than quit.
+              </p>
+              <ul className="mt-2 space-y-1">
+                {struggling.map((s) => (
+                  <li key={s.id} className="flex flex-wrap items-center gap-2 text-sm">
+                    <span className="text-amber-900">
+                      {s.behavior} · {Math.round(s.adherence!.ratio * 100)}%
+                    </span>
+                    <Link
+                      href={`/habits/${s.id}/refine?reason=TOO_HARD`}
+                      className="text-xs font-medium text-amber-800 underline underline-offset-2"
+                    >
+                      what to change?
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
           <section>
             <h2 className="mb-3 text-sm font-medium text-neutral-400 uppercase tracking-wide">Active ({active.length})</h2>
             {active.length > 0 ? (

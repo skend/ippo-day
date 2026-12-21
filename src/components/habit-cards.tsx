@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { ChevronDown } from "lucide-react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { setHabitStatus, applySampleHabit, type HabitSummary } from "@/app/actions/habits";
 import { habitStatement, cadenceLabel } from "@/lib/habit-statement";
 import { Badge } from "@/components/ui/badge";
@@ -43,6 +44,8 @@ export function HabitCard({ habit }: { habit: HabitSummary }) {
             I&apos;m becoming <span className="font-medium text-neutral-800">{habit.identity}</span>
             <span className="text-neutral-300"> · </span>
             {cadenceLabel(habit.daysOfWeek)}
+            <span className="text-neutral-300"> · </span>
+            v{habit.version}
           </p>
           <p className="mt-2 text-sm"><span className="font-medium text-neutral-500">Two-minute version:</span> {habit.twoMinuteVersion}</p>
           <p className="mt-1 text-sm"><span className="font-medium text-neutral-500">Reward:</span> {habit.reward}</p>
@@ -50,7 +53,7 @@ export function HabitCard({ habit }: { habit: HabitSummary }) {
             <p className="mt-1 text-sm"><span className="font-medium text-neutral-500">Environment:</span> {habit.environmentTweak}</p>
           )}
 
-          <div className="mt-3 flex flex-wrap gap-2">
+          <div className="mt-3 flex flex-wrap items-center gap-2">
             {habit.status === "ACTIVE" && (
               <>
                 <Button variant="destructive" size="sm" disabled={pending} onClick={() => setStatus("PAUSED")}>
@@ -76,6 +79,9 @@ export function HabitCard({ habit }: { habit: HabitSummary }) {
                 Restore
               </Button>
             )}
+            <Link href={`/habits/${habit.id}`} className="ml-auto text-xs text-neutral-400 hover:text-neutral-700 hover:underline">
+              Heatmap & details →
+            </Link>
           </div>
         </div>
       )}

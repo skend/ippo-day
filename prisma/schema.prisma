@@ -88,6 +88,7 @@ model Habit {
   environmentTweak String?
 
   publicToFriends Boolean    @default(false) // per-habit opt-in share toggle, default OFF
+  archivedAt     DateTime?   // when archived; historical days still counted
   createdAt       DateTime   @default(now())
 
   refinements    Refinement[]

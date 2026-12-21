@@ -17,12 +17,6 @@ export type CreateHabitInput = {
   daysOfWeek: number;
 };
 
-// Four-laws diagnosis enum values (mirrors Prisma RefinementReason).
-export const REFINEMENT_REASONS = [
-  "TOO_HARD", "NOT_OBVIOUS", "NOT_ATTRACTIVE", "NOT_SATISFYING",
-  "SCHEDULE_CHANGED", "OTHER",
-] as const;
-
 export type HabitSummary = {
   id: string;
   behavior: string;

@@ -1,7 +1,7 @@
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { notFound, redirect } from "next/navigation";
-import { REFINEMENT_REASONS } from "@/app/actions/habits";
+import { REFINEMENT_REASONS } from "@/lib/refinement";
 import Link from "next/link";
 
 export const instant = false;

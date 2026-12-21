@@ -49,8 +49,6 @@ model User {
   updatedAt      DateTime @updatedAt
 
   habits        Habit[]
-  refinements   Refinement[]
-  entries       Entry[]
   friendsInitiated Friendship[] @relation("requester")
   friendsReceived  Friendship[] @relation("addressee")
   blocksInitiated  Block[]      @relation("blocker")

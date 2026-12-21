@@ -31,7 +31,7 @@
     "dotenv": "^18.0.10",
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
-    "prisma": "^8.0.0-rc.45",
+    "prisma": "^7.10.1",
     "tailwindcss": "4.3.3",
     "typescript": "^5",
     "vitest": "^5.1.2"

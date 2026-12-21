@@ -1,4 +1,5 @@
 import { auth } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import TimezoneSync from "@/components/TimezoneSync";
@@ -22,9 +23,14 @@ export default async function AppLayout({
   const session = await auth();
   if (!session?.user) redirect("/signin");
 
+  const user = await prisma.user.findUnique({
+    where: { id: session.user.id },
+    select: { timezone: true },
+  });
+
   return (
     <div className="min-h-screen">
-      <TimezoneSync />
+      <TimezoneSync storedTimezone={user?.timezone ?? "UTC"} />
       <header className="border-b border-neutral-200">
         <nav className="mx-auto flex max-w-3xl items-center gap-6 px-4 py-3">
           <Link

@@ -1,4 +1,4 @@
-// Atomic Habits App — full data model (ADR-001, agreed v3 plan)
+// ippo — data model (ADR-001, agreed v3 plan)
 // Semantics referenced in comments come from the ADR's "Semantics" section.
 
 generator client {

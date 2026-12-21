@@ -17,6 +17,9 @@ export default function SignInPage() {
         >
           Continue with Google
         </button>
+        <a href="/privacy" className="mt-4 block text-xs text-neutral-400 hover:underline">
+          Privacy
+        </a>
       </div>
     </main>
   );

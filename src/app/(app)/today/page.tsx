@@ -7,6 +7,7 @@ import { getTodayData } from "@/lib/today-data";
 import { getProgressData } from "@/lib/progress-data";
 import ProgressBlocks from "@/components/progress-blocks";
 import TodayCard, { PausedHabitRow } from "@/components/today-card";
+import Affirmations from "@/components/affirmations";
 
 export const instant = false;
 
@@ -25,31 +26,22 @@ export default async function TodayPage() {
 
   return (
     <div>
-      {/* Lead metrics (ADR): weekly X/Y + identity votes — streak is secondary */}
-      <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Today</h1>
-          <p className="mt-1 text-sm text-neutral-500">
-            This week{" "}
-            <span className="font-medium text-neutral-800">
-              {data.weekCompleted}/{data.weekExpected}
-            </span>
-          </p>
-        </div>
-        {data.identityVotes.length > 0 && (
-          <div className="text-right">
-            <p className="text-xs uppercase tracking-wide text-neutral-400">Identity votes this month</p>
-            <p className="mt-1 text-sm text-neutral-700">
-              {data.identityVotes.slice(0, 3).map((v, i) => (
-                <span key={v.identity}>
-                  {i > 0 && " · "}
-                  <span className="font-medium">{v.votes}</span> for {v.identity.replace(/^a(n?) /, "")}
-                </span>
-              ))}
-            </p>
-          </div>
-        )}
+      {/* Lead metrics (ADR): weekly X/Y; affirmations are collapsible below */}
+      <div className="mb-4">
+        <h1 className="text-2xl font-semibold tracking-tight">Today</h1>
+        <p className="mt-1 text-sm text-neutral-500">
+          This week{" "}
+          <span className="font-medium text-neutral-800">
+            {data.weekCompleted}/{data.weekExpected}
+          </span>
+        </p>
       </div>
+
+      {data.identityVotes.length > 0 && (
+        <div className="mb-4">
+          <Affirmations votes={data.identityVotes} />
+        </div>
+      )}
 
       {/* The vote ledger: the one saturated element on this page (ADR visual stimulus) */}
       <div className="mb-8 rounded-2xl border border-neutral-100 bg-white p-4">

@@ -21,6 +21,7 @@ import {
 const IDENTITY_SUGGESTIONS = [
   "a runner", "a reader", "a writer", "a calm person", "an early riser",
   "a musician", "a good friend", "a present parent", "a lifelong learner",
+  "an athletic person", "a fit person", "a clean person",
 ];
 
 const PREPOSITIONS = ["in", "on", "at", "around", "near", "by"] as const;

@@ -32,7 +32,7 @@ const SAMPLES: Array<{
   {
     area: "health",
     behavior: "meditate for ten minutes",
-    time: "7:00am",
+    time: "07:00",
     location: "the kitchen chair",
     identity: "a calm person",
     twoMinuteVersion: "Sit down and take three slow breaths.",
@@ -41,7 +41,7 @@ const SAMPLES: Array<{
   {
     area: "health",
     behavior: "do ten push-ups",
-    time: "6:45am",
+    time: "06:45",
     location: "on the bedroom floor",
     identity: "a strong person",
     twoMinuteVersion: "Do one push-up.",
@@ -50,7 +50,7 @@ const SAMPLES: Array<{
   {
     area: "health",
     behavior: "walk for ten minutes",
-    time: "12:30pm",
+    time: "12:30",
     location: "around the block",
     identity: "someone who moves every day",
     twoMinuteVersion: "Step outside and walk to the corner and back.",
@@ -59,7 +59,7 @@ const SAMPLES: Array<{
   {
     area: "health",
     behavior: "drink a full glass of water",
-    time: "8:00am",
+    time: "08:00",
     location: "in the kitchen",
     identity: "a hydrated person",
     twoMinuteVersion: "Drink half the glass.",
@@ -70,7 +70,7 @@ const SAMPLES: Array<{
   {
     area: "money",
     behavior: "record yesterday's spending",
-    time: "9:00pm",
+    time: "21:00",
     location: "at my desk",
     identity: "a financially aware person",
     twoMinuteVersion: "Write down a single expense from today.",
@@ -79,7 +79,7 @@ const SAMPLES: Array<{
   {
     area: "money",
     behavior: "transfer five dollars to savings",
-    time: "8:30am",
+    time: "08:30",
     location: "on my phone",
     identity: "someone who pays their future self first",
     twoMinuteVersion: "Open the banking app.",
@@ -88,7 +88,7 @@ const SAMPLES: Array<{
   {
     area: "money",
     behavior: "review my budget",
-    time: "6:00pm on Sunday",
+    time: "18:00 on Sunday",
     location: "at the kitchen table",
     identity: "someone who runs their money on purpose",
     twoMinuteVersion: "Open the budget and glance at this week's totals.",
@@ -100,7 +100,7 @@ const SAMPLES: Array<{
   {
     area: "learning",
     behavior: "read ten pages",
-    time: "10:00pm",
+    time: "22:00",
     location: "in bed",
     identity: "a reader",
     twoMinuteVersion: "Read one page.",
@@ -109,7 +109,7 @@ const SAMPLES: Array<{
   {
     area: "learning",
     behavior: "practice Spanish for ten minutes",
-    time: "8:15am",
+    time: "08:15",
     location: "on the train",
     identity: "an emerging Spanish speaker",
     twoMinuteVersion: "Complete a single exercise.",
@@ -118,7 +118,7 @@ const SAMPLES: Array<{
   {
     area: "learning",
     behavior: "write three sentences in my journal",
-    time: "9:30pm",
+    time: "21:30",
     location: "at my desk",
     identity: "a reflective person",
     twoMinuteVersion: "Write one honest line about today.",
@@ -127,7 +127,7 @@ const SAMPLES: Array<{
   {
     area: "learning",
     behavior: "practice the guitar for five minutes",
-    time: "7:30pm",
+    time: "19:30",
     location: "in the living room",
     identity: "a musician",
     twoMinuteVersion: "Play one chord progression, slowly.",
@@ -138,7 +138,7 @@ const SAMPLES: Array<{
   {
     area: "relationships",
     behavior: "message one friend I haven't talked to recently",
-    time: "5:30pm",
+    time: "17:30",
     location: "on my phone",
     identity: "a good friend",
     twoMinuteVersion: "Send one text — even just 'thinking of you'.",
@@ -148,7 +148,7 @@ const SAMPLES: Array<{
   {
     area: "relationships",
     behavior: "tell my partner one specific thing I appreciated today",
-    time: "7:00pm",
+    time: "19:00",
     location: "at home",
     identity: "a grateful partner",
     twoMinuteVersion: "Say one sentence out loud.",
@@ -157,7 +157,7 @@ const SAMPLES: Array<{
   {
     area: "relationships",
     behavior: "put my phone in the drawer and eat dinner with my family",
-    time: "6:30pm",
+    time: "18:30",
     location: "the dining table",
     identity: "a present parent",
     twoMinuteVersion: "Phone in the drawer for at least the first five minutes.",

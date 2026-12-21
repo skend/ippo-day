@@ -2,6 +2,9 @@
   "name": "atomic-habits-app",
   "version": "0.1.0",
   "private": true,
+  "overrides": {
+    "effect": "^3.22.1"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -14,14 +17,20 @@
     "db:studio": "prisma studio"
   },
   "dependencies": {
+    "@base-ui/react": "^1.10.0",
     "@prisma/adapter-neon": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "@sentry/nextjs": "^11.28.0",
+    "class-variance-authority": "^0.7.1",
+    "cn": "^0.5.2",
+    "lucide-react": "^1.94.0",
     "next": "16.5.3",
     "next-auth": "^5.0.0-beta.32",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "resend": "^6.50.0"
+    "resend": "^6.50.0",
+    "shadcn": "^4.24.1",
+    "tw-animate-css": "^1.5.0"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
@@ -33,6 +42,7 @@
     "eslint-config-next": "16.5.3",
     "prisma": "^7.10.1",
     "tailwindcss": "4.3.3",
+    "tsx": "^4.23.16",
     "typescript": "^5",
     "vitest": "^5.1.2"
   }

@@ -151,7 +151,7 @@ export default function ProgressBlocks({
         {LEVELS.map((c) => (
           <div key={c} className="size-[11px] rounded-[2px]" style={{ background: c }} />
         ))}
-        <span>all habits</span>
+        <span>all habits complete</span>
       </div>
     </section>
   );

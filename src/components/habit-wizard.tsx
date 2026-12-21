@@ -10,11 +10,36 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 const IDENTITY_SUGGESTIONS = [
   "a runner", "a reader", "a writer", "a calm person", "an early riser",
   "a musician", "a good friend", "a present parent", "a lifelong learner",
 ];
+
+const PREPOSITIONS = ["in", "on", "at", "around", "near", "by"] as const;
+type LocationPrep = (typeof PREPOSITIONS)[number] | "none";
+
+const PREP_REGEX = /^(in|on|at|around|near|by)\b/i;
+
+// Split a stored location ("on the bedroom floor") into preposition + rest.
+function splitLocation(value: string): { prep: LocationPrep; noun: string } {
+  const m = value.trim().match(PREP_REGEX);
+  if (m) return { prep: m[1].toLowerCase() as LocationPrep, noun: value.trim().slice(m[1].length).trim() };
+  return { prep: "in", noun: value.trim() };
+}
+
+// Compose the stored location string from preposition + noun.
+function composeLocation(prep: LocationPrep, noun: string): string {
+  if (prep === "none") return noun;
+  return `${prep} ${noun}`;
+}
 
 export type WizardDefaults = Partial<{
   behavior: string;
@@ -35,12 +60,18 @@ export default function HabitWizard({ defaults }: { defaults?: WizardDefaults })
   const [identity, setIdentity] = useState(defaults?.identity ?? "");
   const [behavior, setBehavior] = useState(defaults?.behavior ?? "");
   const [time, setTime] = useState(defaults?.time ?? "");
-  const [location, setLocation] = useState(defaults?.location ?? "");
+  const { prep: initPrep, noun: initNoun } = splitLocation(defaults?.location ?? "");
+  const [locationPrep, setLocationPrep] = useState<LocationPrep>(initPrep);
+  const [locationNoun, setLocationNoun] = useState(initNoun);
   const [daysOfWeek, setDaysOfWeek] = useState(127);
   const [twoMinuteVersion, setTwoMinuteVersion] = useState(defaults?.twoMinuteVersion ?? "");
   const [reward, setReward] = useState(defaults?.reward ?? "");
   const [bundleNote, setBundleNote] = useState("");
   const [environmentTweak, setEnvironmentTweak] = useState("");
+
+  // The stored location includes its preposition; the statement assembler
+  // then keeps it verbatim.
+  const location = composeLocation(locationPrep, locationNoun);
 
   const canAdvance = (() => {
     switch (step) {
@@ -138,8 +169,37 @@ export default function HabitWizard({ defaults }: { defaults?: WizardDefaults })
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="habit-location">Where</Label>
-                <Input id="habit-location" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="the kitchen chair" />
+                <Input
+                  id="habit-location"
+                  value={locationNoun}
+                  onChange={(e) => {
+                    const raw = e.target.value;
+                    setLocationNoun(raw);
+                    // If they typed a preposition themselves, trust it.
+                    if (PREP_REGEX.test(raw)) setLocationPrep("none");
+                  }}
+                  placeholder="the kitchen chair"
+                />
               </div>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="habit-prep">Where-word</Label>
+              <Select
+                value={locationPrep}
+                onValueChange={(v) => setLocationPrep(v as LocationPrep)}
+              >
+                <SelectTrigger id="habit-prep" className="w-44">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {PREPOSITIONS.map((p) => (
+                    <SelectItem key={p} value={p}>
+                      {p} — as in {p} the kitchen
+                    </SelectItem>
+                  ))}
+                  <SelectItem value="none">No where-word — I&apos;ll type it myself</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
             <div className="space-y-1.5">
               <Label>Which days?</Label>

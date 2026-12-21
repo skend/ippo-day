@@ -6,7 +6,7 @@ import type { TodayHabit, PausedHabit } from "@/lib/today-data";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
-import { Check, Moon } from "lucide-react";
+import { Check, Moon, X } from "lucide-react";
 
 // One-tap check-in; recovery affordance = the two-minute version (ADR).
 export default function TodayCard({ habit }: { habit: TodayHabit }) {
@@ -50,31 +50,23 @@ export default function TodayCard({ habit }: { habit: TodayHabit }) {
   return (
     <Card className="px-4 py-3">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        {/* Action cluster */}
+        {/* The tick toggle: red X = incomplete (tap to complete), green tick = done (tap to undo) */}
         {habit.state === "no-cue-today" ? (
-          <span className="text-xs text-neutral-400">—</span>
-        ) : isDone ? (
-          <span className="flex items-center gap-2">
-            <span className="flex size-6 items-center justify-center rounded-full bg-green-100 text-green-700">
-              <Check className="size-4" />
-            </span>
-            <button
-              onClick={() => undo()}
-              disabled={pending}
-              className="text-xs text-neutral-400 underline-offset-2 hover:underline"
-            >
-              {pending ? "…" : "Undo"}
-            </button>
-          </span>
+          <span className="text-xs text-neutral-300">—</span>
         ) : (
-          <div className="flex items-center gap-1.5">
-            <Button size="sm" disabled={pending} onClick={() => checkIn()}>
-              {pending ? "…" : "Check in"}
-            </Button>
-            <Button size="sm" variant="ghost" disabled={pending} onClick={() => checkIn(undefined, true)}>
-              2-min
-            </Button>
-          </div>
+          <button
+            onClick={() => (isDone ? undo() : checkIn())}
+            disabled={pending}
+            aria-pressed={isDone}
+            title={isDone ? "Mark incomplete" : "Mark complete"}
+            className={`flex size-7 shrink-0 items-center justify-center rounded-full border-2 transition-all active:scale-90 disabled:opacity-50 ${
+              isDone
+                ? "border-green-200 bg-green-100 text-green-700"
+                : "border-neutral-200 bg-white text-neutral-300 hover:border-red-200 hover:bg-red-50 hover:text-red-400"
+            }`}
+          >
+            {isDone ? <Check className="size-4" /> : <X className="size-4" />}
+          </button>
         )}
 
         {/* Statement + meta */}

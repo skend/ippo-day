@@ -1,7 +1,8 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { enqueueCheckIn } from "@/lib/offline-queue";
 import type { TodayHabit, PausedHabit } from "@/lib/today-data";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -19,16 +20,28 @@ export default function TodayCard({ habit }: { habit: TodayHabit }) {
         : null
   );
 
+  function browserTodayKey(): string {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone ?? "UTC";
+    return new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(new Date());
+  }
+
   function checkIn(dateKey?: string, twoMinuteOnly = false) {
+    // Capture the localDate NOW (ADR: at check-in time, not flush time).
+    const key = dateKey ?? browserTodayKey();
     startTransition(async () => {
-      const res = await fetch(`/api/habits/${habit.id}/checkin`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ dateKey, twoMinuteOnly }),
-      });
-      if (res.ok) {
+      try {
+        const res = await fetch(`/api/habits/${habit.id}/checkin`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ dateKey: key, twoMinuteOnly }),
+        });
+        if (!res.ok) throw new Error("rejected");
         if (!dateKey) setDone({ twoMinuteOnly });
         router.refresh();
+      } catch {
+        // Offline (or network hiccup) — queue and reflect intent locally.
+        enqueueCheckIn({ habitId: habit.id, dateKey: key, twoMinuteOnly });
+        if (!dateKey) setDone({ twoMinuteOnly });
       }
     });
   }

@@ -6,6 +6,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { getTodayData } from "@/lib/today-data";
 import { getProgressData } from "@/lib/progress-data";
 import ProgressBlocks from "@/components/progress-blocks";
+import OfflineFlush from "@/components/offline-flush";
 import TodayCard, { PausedHabitRow } from "@/components/today-card";
 import Affirmations from "@/components/affirmations";
 
@@ -26,6 +27,7 @@ export default async function TodayPage() {
 
   return (
     <div>
+      <OfflineFlush />
       {/* Lead metrics (ADR): weekly X/Y; affirmations are collapsible below */}
       <div className="mb-4">
         <h1 className="text-2xl font-semibold tracking-tight">Today</h1>

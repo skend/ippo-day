@@ -1,0 +1,231 @@
+// Atomic Habits App — full data model (ADR-001, agreed v3 plan)
+// Semantics referenced in comments come from the ADR's "Semantics" section.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum HabitStatus {
+  ACTIVE
+  PAUSED
+  ARCHIVED
+}
+
+enum RefinementReason {
+  TOO_HARD
+  NOT_OBVIOUS
+  NOT_ATTRACTIVE
+  NOT_SATISFYING
+  SCHEDULE_CHANGED
+  OTHER
+}
+
+enum FriendshipStatus {
+  PENDING
+  ACCEPTED
+}
+
+enum EmailKind {
+  DIGEST
+  REFINE
+  GENTLE
+}
+
+model User {
+  id             String   @id @default(cuid())
+  email          String   @unique
+  name           String?
+  image          String?
+  timezone       String   @default("UTC") // captured via Intl at first sign-in, re-checked per session
+  digestEnabled  Boolean  @default(false) // digest is OFF by default
+  sendHour       Int      @default(7)     // user-local hour for the nightly email job
+  unsubscribed   Boolean  @default(false) // global "email me about my habits" toggle
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  habits        Habit[]
+  refinements   Refinement[]
+  entries       Entry[]
+  friendsInitiated Friendship[] @relation("requester")
+  friendsReceived  Friendship[] @relation("addressee")
+  blocksInitiated  Block[]      @relation("blocker")
+  blocksReceived   Block[]      @relation("blocked")
+  inviteLinks      InviteLink[]
+  sendLedger       SendLedger[]
+  accounts         Account[]
+  sessions         Session[]
+}
+
+model Habit {
+  id             String      @id @default(cuid())
+  userId         String
+  user           User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  version        Int         @default(1) // increments on refinement; same habitId → streak continues
+  status         HabitStatus @default(ACTIVE)
+  pausedUntil    DateTime?
+
+  // Cadence: bitmask, 1=Mon … 64=Sun, 127=daily. Expected days derive from this.
+  daysOfWeek     Int         @default(127)
+
+  // Implementation intention, assembled as "I will {behavior} at {time} in {location}"
+  behavior       String
+  time           String
+  location       String
+
+  // Identity ("I'm becoming a …") — every check-in is a vote
+  identity       String
+
+  // Two-Minute Rule: mandatory at creation; it is the FLOOR, checked-in days count fully
+  twoMinuteVersion String
+
+  // Make it satisfying
+  reward         String
+  bundleNote     String?
+  environmentTweak String?
+
+  publicToFriends Boolean    @default(false) // per-habit opt-in share toggle, default OFF
+  createdAt       DateTime   @default(now())
+
+  refinements    Refinement[]
+  entries        Entry[]
+
+  @@index([userId])
+}
+
+model Refinement {
+  id             String           @id @default(cuid())
+  habitId        String
+  habit          Habit            @relation(fields: [habitId], references: [id], onDelete: Cascade)
+  versionBefore  Int
+  versionAfter   Int
+  snapshotBefore Json             // full field snapshot — restorable, not a field-name diff
+  snapshotAfter  Json
+  reason         RefinementReason // which of the four laws broke (diagnostic spine)
+  note           String?
+  createdAt      DateTime         @default(now())
+
+  @@index([habitId])
+}
+
+model Entry {
+  id            String   @id @default(cuid())
+  habitId       String
+  habit         Habit    @relation(fields: [habitId], references: [id], onDelete: Cascade)
+  date          DateTime @db.Date // USER-LOCAL calendar date at write time
+  completed     Boolean
+  twoMinuteOnly Boolean  @default(false) // display label only — full credit either way
+  backfilled    Boolean  @default(false) // within the 3-day window
+  createdAt     DateTime @default(now())
+
+  // "excused" (flex day) is DERIVED on read: missed && flex budget unspent.
+  // Deliberately NOT a stored column — no job, no drift, trivially testable.
+  @@unique([habitId, date]) // idempotent check-ins, incl. online/offline collisions
+  @@index([date])
+}
+
+model Friendship {
+  id          String          @id @default(cuid())
+  requesterId String
+  requester   User            @relation("requester", fields: [requesterId], references: [id], onDelete: Cascade)
+  addresseeId String
+  addressee   User            @relation("addressee", fields: [addresseeId], references: [id], onDelete: Cascade)
+  status      FriendshipStatus @default(PENDING)
+  createdAt   DateTime        @default(now())
+
+  @@unique([requesterId, addresseeId])
+}
+
+// Blocks live in their own table: a block filters Friendship rows out of every
+// query on both sides, so revocation stays immediate and silent (no row mutation
+// the blocked user could observe).
+model Block {
+  id        String   @id @default(cuid())
+  blockerId String
+  blocker   User     @relation("blocker", fields: [blockerId], references: [id], onDelete: Cascade)
+  blockedId String
+  blocked   User     @relation("blocked", fields: [blockedId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([blockerId, blockedId])
+}
+
+model InviteLink {
+  id             String   @id @default(cuid())
+  creatorId      String
+  creator        User     @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  tokenHash      String   @unique // opaque 32-byte random token, stored HASHED
+  maxRedemptions Int      @default(5)
+  usedCount      Int      @default(0)
+  expiresAt      DateTime
+  createdAt      DateTime @default(now())
+}
+
+model SendLedger {
+  id      String    @id @default(cuid())
+  userId  String
+  user    User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind    EmailKind
+  dateKey String    // USER-LOCAL calendar date (same discipline as Entry.date)
+  sentAt  DateTime  @default(now())
+
+  // Unique prevents same-kind-same-day duplicates (retry safety).
+  // The 2/week cap is a separate cross-kind pre-send check with priority refine > gentle > digest.
+  @@unique([userId, kind, dateKey])
+}
+
+// Sample habits — no system user; samples live in their own table.
+// lawNotes records which of the four laws each field serves (onboarding copy).
+model SampleHabit {
+  id               String @id @default(cuid())
+  area             String // health | money | learning | relationships
+  behavior         String
+  time             String
+  location         String
+  identity         String
+  twoMinuteVersion String
+  reward           String
+  lawNotes         Json
+}
+
+// ── Auth.js standard tables ────────────────────────────────────────────────
+// Accounts link by (provider, providerAccountId) — a Google email change
+// updates User.email rather than forking the account. No separate googleSub.
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expires      DateTime
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}

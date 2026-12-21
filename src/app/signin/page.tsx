@@ -1,0 +1,23 @@
+"use client";
+
+import { signIn } from "next-auth/react";
+
+export default function SignInPage() {
+  return (
+    <main className="flex min-h-screen items-center justify-center p-8">
+      <div className="w-full max-w-sm rounded-2xl border border-neutral-200 p-8 text-center shadow-sm">
+        <h1 className="text-xl font-semibold tracking-tight">Atomic Habits</h1>
+        <p className="mt-2 text-sm text-neutral-500">
+          You do not rise to the level of your goals. You fall to the level of
+          your systems.
+        </p>
+        <button
+          onClick={() => signIn("google", { redirectTo: "/today" })}
+          className="mt-6 w-full rounded-lg bg-neutral-900 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-neutral-700"
+        >
+          Continue with Google
+        </button>
+      </div>
+    </main>
+  );
+}

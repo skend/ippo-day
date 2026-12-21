@@ -3,34 +3,18 @@ import {
   toDayKey, addDays, diffDays, weekdayBit, weekStartKey, isValidDayKey, rangeKeys,
 } from "../dates";
 
-// Some minimal environments (e.g. sandboxes) ship Node without ICU timezone
-// data, where Intl ignores the timeZone option. Skip tz-math tests there —
-// they run for real wherever Intl works (dev machines, Vercel).
-const TZ_SUPPORT = (() => {
-  try {
-    return (
-      new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles" }).format(
-        new Date("2026-12-22T09:30:00.000Z")
-      ) === "2026-12-21"
-    );
-  } catch {
-    return false;
-  }
-})();
-
-// A fixed instant where it is 2026-12-21 in Los Angeles (UTC-8) but
-// 2026-12-22 in Auckland (UTC+13). This is the day-boundary workhorse.
-const EVE_UTC = new Date("2026-12-22T09:30:00.000Z"); // 01:30 LA (Dec 21) / 22:30 Auckland (Dec 22)
+// A fixed instant where it is 2026-12-21 in Los Angeles (UTC-8, 23:30) but
+// 2026-12-22 in Auckland (UTC+13, 20:30). This is the day-boundary workhorse.
+const EVE_UTC = new Date("2026-12-22T07:30:00.000Z");
 const LA = "America/Los_Angeles";
 const AUCKLAND = "Pacific/Auckland";
 
 describe("toDayKey (user-local calendar date)", () => {
-  it.skipIf(!TZ_SUPPORT)("lands a 9pm UTC check-in on the correct local day in UTC-8", () => {
-    // 2026-12-22T09:30Z = Dec 21 17:30 in LA → day key Dec 21, NOT Dec 22.
+  it("lands a 23:30 LA check-in on Dec 21 in UTC-8 (not UTC's Dec 22)", () => {
     expect(toDayKey(EVE_UTC, LA)).toBe("2026-12-21");
   });
 
-  it.skipIf(!TZ_SUPPORT)("lands the same instant on the next day in UTC+13", () => {
+  it("lands the same instant on the next day in UTC+13", () => {
     expect(toDayKey(EVE_UTC, AUCKLAND)).toBe("2026-12-22");
   });
 

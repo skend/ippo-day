@@ -31,7 +31,7 @@ const SAMPLES: Array<{
   // ── Health ──────────────────────────────────────────────────────────────
   {
     area: "health",
-    behavior: "meditate for two minutes",
+    behavior: "meditate for ten minutes",
     time: "7:00am",
     location: "the kitchen chair",
     identity: "a calm person",
@@ -108,7 +108,7 @@ const SAMPLES: Array<{
   },
   {
     area: "learning",
-    behavior: "practice Spanish with one lesson",
+    behavior: "practice Spanish for ten minutes",
     time: "8:15am",
     location: "on the train",
     identity: "an emerging Spanish speaker",
@@ -117,7 +117,7 @@ const SAMPLES: Array<{
   },
   {
     area: "learning",
-    behavior: "write one sentence in my journal",
+    behavior: "write three sentences in my journal",
     time: "9:30pm",
     location: "at my desk",
     identity: "a reflective person",

@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { ChevronDown } from "lucide-react";
+import { cn } from "cn";
 import { createHabit } from "@/app/actions/habits";
 import { habitStatement, DAYS } from "@/lib/habit-statement";
 import { Button } from "@/components/ui/button";
@@ -26,6 +28,50 @@ const IDENTITY_SUGGESTIONS = [
 
 const PREPOSITIONS = ["in", "on", "at", "around", "near", "by"] as const;
 type LocationPrep = (typeof PREPOSITIONS)[number] | "none";
+
+const BEHAVIOR_EXAMPLES = [
+  "run for 30 minutes",
+  "meditate for ten minutes",
+  "read ten pages",
+  "do ten push-ups",
+  "write three sentences in my journal",
+  "practice the guitar for five minutes",
+  "message one friend",
+  "review my budget",
+];
+
+// Collapsible example list shown above the behavior input; clicking an
+// example fills the input.
+function Examples({ onPick }: { onPick: (value: string) => void }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div>
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        className="flex items-center gap-1 text-sm text-neutral-500 transition hover:text-neutral-900"
+        aria-expanded={open}
+      >
+        Need an example?
+        <ChevronDown className={cn("size-3.5 transition-transform", open && "rotate-180")} />
+      </button>
+      {open && (
+        <div className="mt-2 flex flex-wrap gap-2">
+          {BEHAVIOR_EXAMPLES.map((e) => (
+            <Badge
+              key={e}
+              variant="outline"
+              className="cursor-pointer hover:bg-neutral-100"
+              onClick={() => onPick(e)}
+            >
+              {e}
+            </Badge>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
 
 const PREP_REGEX = /^(in|on|at|around|near|by)\b/i;
 
@@ -148,8 +194,9 @@ export default function HabitWizard({ defaults }: { defaults?: WizardDefaults })
             <h2 className="text-lg font-semibold">What will you do?</h2>
             <p className="text-sm text-neutral-500">
               The full version you&apos;re aiming for — e.g. <em>&ldquo;run for 30 minutes&rdquo;</em>.
-              Not the two-minute starter (step 4), and not the schedule (next step).
+              A two-minute starter version and your weekly schedule both come later.
             </p>
+            <Examples onPick={setBehavior} />
             <Input
               autoFocus
               value={behavior}

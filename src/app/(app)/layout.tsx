@@ -4,6 +4,9 @@ import Link from "next/link";
 import TimezoneSync from "@/components/TimezoneSync";
 import SignOutButton from "@/components/SignOutButton";
 
+// Auth reads cookies → this segment must render per-request, not prerender.
+export const instant = false;
+
 const NAV_ITEMS = [
   { href: "/today", label: "Today" },
   { href: "/habits", label: "Habits" },

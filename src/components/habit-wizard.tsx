@@ -327,6 +327,12 @@ export default function HabitWizard({ defaults }: { defaults?: WizardDefaults })
               placeholder="Sit down and take three slow breaths."
               rows={2}
             />
+            {/\band\b/i.test(twoMinuteVersion) && (
+              <p className="text-xs text-amber-600">
+                Tip: aim for one action — if it contains &ldquo;and&rdquo;, it&apos;s
+                probably two habits. Create them separately; you can chain them later.
+              </p>
+            )}
             <ChipDisclosure trigger="See examples" items={TWO_MINUTE_EXAMPLES} onPick={setTwoMinuteVersion} />
           </div>
         )}

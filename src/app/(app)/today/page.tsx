@@ -39,7 +39,7 @@ export default async function TodayPage() {
 
       {/* The vote ledger: the one saturated element on this page (ADR visual stimulus) */}
       <div className="mb-4 rounded-2xl border border-neutral-100 bg-white p-4">
-        <ProgressBlocks days={progress.days} todayKey={data.today} />
+        <ProgressBlocks days={progress.days} />
       </div>
 
       {data.identityVotes.length > 0 && (

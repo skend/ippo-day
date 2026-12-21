@@ -50,13 +50,7 @@ function tooltip(d: ProgressDay): string {
   return `${label} · ${d.completed}/${d.expected} habits`;
 }
 
-export default function ProgressBlocks({
-  days,
-  todayKey,
-}: {
-  days: ProgressDay[];
-  todayKey: string;
-}) {
+export default function ProgressBlocks({ days }: { days: ProgressDay[] }) {
   const windowWidth = useSyncExternalStore(
     subscribeResize,
     () => window.innerWidth,
@@ -117,7 +111,6 @@ export default function ProgressBlocks({
         >
           {visible.flat().map((d, i) => {
             if (!d) return <div key={`pad-${i}`} style={{ width: BLOCK, height: BLOCK }} />;
-            const isToday = d.key === todayKey;
             let background = EMPTY;
             let boxShadow: string | undefined;
             if (d.expected > 0) {
@@ -137,7 +130,7 @@ export default function ProgressBlocks({
                   height: BLOCK,
                   borderRadius: 2,
                   background,
-                  boxShadow: isToday ? "0 0 0 1.5px oklch(0.62 0 0)" : boxShadow,
+                  boxShadow,
                 }}
               />
             );

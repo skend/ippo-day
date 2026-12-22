@@ -3,8 +3,9 @@ import { prisma } from "@/lib/prisma";
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { getHabitDays } from "@/lib/progress-data";
-import { evaluateHabit, adherence, streakDisplay, type EntryFlag } from "@/lib/streaks";
-import { todayKey, storedDateToDayKey, compareKeys } from "@/lib/dates";
+import { loadEntryFlags, evaluateHabitRow } from "@/lib/evaluation";
+import { streakDisplay } from "@/lib/streaks";
+import { todayKey, addDays } from "@/lib/dates";
 import { cadenceLabel } from "@/lib/habit-statement";
 import HabitHeatmap from "@/components/habit-heatmap";
 import { Badge } from "@/components/ui/badge";
@@ -34,23 +35,15 @@ export default async function HabitDetailPage({
   if (!data) notFound();
 
   const today = todayKey(user.timezone);
-  const anchorCandidate = storedDateToDayKey(habit.createdAt);
-  const anchor = compareKeys(anchorCandidate, today) > 0 ? today : anchorCandidate;
-  const lookback = compareKeys(addDaysSafe(today, -60), anchor) > 0 ? addDaysSafe(today, -60) : anchor;
-  const entryRows = await prisma.entry.findMany({
-    where: { habitId: habit.id, date: { gte: new Date(`${lookback}T00:00:00.000Z`) } },
-    select: { date: true, completed: true, twoMinuteOnly: true, backfilled: true },
-  });
-  const entryMap: Map<string, EntryFlag> = new Map();
-  for (const e of entryRows) {
-    const key = storedDateToDayKey(e.date);
-    if (compareKeys(key, today) > 0) continue;
-    entryMap.set(key, { completed: e.completed, twoMinuteOnly: e.twoMinuteOnly, backfilled: e.backfilled });
-  }
-  const schedule = { daysOfWeek: habit.daysOfWeek, anchorKey: anchor };
-  const evaluation = evaluateHabit(schedule, entryMap, today);
-  const adh = adherence(schedule, entryMap, today);
-  const streak = streakDisplay(evaluation.currentStreak, habit.daysOfWeek);
+  const entriesByHabit = await loadEntryFlags([habit.id], addDays(today, -60));
+  const bundle = evaluateHabitRow(
+    habit,
+    entriesByHabit.get(habit.id) ?? new Map(),
+    today,
+    addDays(today, -60)
+  );
+  if (!bundle) notFound();
+  const { evaluation, week, adherence: adh, streak } = bundle;
 
   return (
     <div>
@@ -72,9 +65,9 @@ export default async function HabitDetailPage({
       <div className="my-5 flex flex-wrap gap-x-6 gap-y-1 rounded-xl border border-neutral-100 px-4 py-3 text-sm">
         <span>streak <strong>{streak.value} {streak.unit}{streak.value === 1 ? "" : "s"}</strong></span>
         <span>best <strong>{streakDisplay(evaluation.bestStreak, habit.daysOfWeek).value}</strong></span>
-        <span>this week <strong>{weekCount(entryMap, habit.daysOfWeek, today)}</strong></span>
+        <span>this week <strong>{week.completed}/{week.expected}</strong></span>
         <span>adherence <strong>{adh ? `${Math.round(adh.ratio * 100)}%` : "warming up"}</strong></span>
-        <span>votes <strong>{entryRows.filter((e) => e.completed).length}</strong> (60d)</span>
+        <span>votes <strong>{evaluation.expectedDates.filter((k) => evaluation.states.get(k) === "completed").length}</strong> (60d)</span>
       </div>
 
       {/* Per-habit heatmap */}
@@ -116,30 +109,4 @@ export default async function HabitDetailPage({
       </Link>
     </div>
   );
-}
-
-function addDaysSafe(key: string, n: number): string {
-  const d = new Date(`${key}T00:00:00.000Z`);
-  d.setUTCDate(d.getUTCDate() + n);
-  return d.toISOString().slice(0, 10);
-}
-
-function weekCount(entryMap: Map<string, EntryFlag>, daysOfWeek: number, today: string): string {
-  // Monday-start week
-  const d = new Date(`${today}T00:00:00.000Z`);
-  const offset = (d.getUTCDay() + 6) % 7;
-  const monday = addDaysSafe(today, -offset);
-  let completed = 0;
-  let expected = 0;
-  const first = new Date(`${monday}T00:00:00.000Z`);
-  for (let i = 0; i < 7; i++) {
-    const dd = new Date(first);
-    dd.setUTCDate(dd.getUTCDate() + i);
-    const key = dd.toISOString().slice(0, 10);
-    const bit = 1 << ((dd.getUTCDay() + 6) % 7);
-    if ((bit & daysOfWeek) === 0) continue;
-    expected += 1;
-    if (entryMap.get(key)?.completed) completed += 1;
-  }
-  return `${completed}/${expected}`;
 }

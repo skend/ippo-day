@@ -1,20 +1,15 @@
 // Server-side assembly for the Today view (EPIC-04).
-// Pure engine (streaks.ts) + Prisma reads → per-habit evaluation payloads.
+// Uses the shared evaluation pipeline (src/lib/evaluation.ts).
 
 import { prisma } from "@/lib/prisma";
-import {
-  todayKey, weekdayBit, addDays, rangeKeys, storedDateToDayKey, compareKeys,
-} from "@/lib/dates";
-import {
-  evaluateHabit, thisWeekProgress, adherence, streakDisplay,
-  type EntryFlag,
-} from "@/lib/streaks";
+import { todayKey, weekdayBit, compareKeys, addDays } from "@/lib/dates";
+import { loadEntryFlags, evaluateHabitRow } from "@/lib/evaluation";
 
 export type TodayHabitState =
   | "completed"
   | "two-minute"
   | "pending"
-  | "missed"       // expected today, not yet done AND day's not the issue — kept for parity
+  | "missed"       // kept for parity with the ADR status list
   | "no-cue-today";
 
 export type TodayHabit = {
@@ -67,41 +62,25 @@ export async function getTodayData(userId: string, timezone: string): Promise<To
     orderBy: { time: "asc" },
   });
 
-  // Entries since a bounded lookback (60 days) — streak math clamps to the
-  // anchor anyway; this bounds the query.
-  const lookbackStart = addDays(today, -60);
-  const entries = await prisma.entry.findMany({
-    where: { habit: { userId }, date: { gte: new Date(`${lookbackStart}T00:00:00.000Z`) } },
-    select: { habitId: true, date: true, completed: true, twoMinuteOnly: true, backfilled: true },
-  });
-
-  const entriesByHabit = new Map<string, Map<string, EntryFlag>>();
-  for (const e of entries) {
-    const key = storedDateToDayKey(e.date);
-    if (compareKeys(key, today) > 0) continue; // ignore stray future entries
-    let m = entriesByHabit.get(e.habitId);
-    if (!m) entriesByHabit.set(e.habitId, (m = new Map()));
-    m.set(key, {
-      completed: e.completed,
-      twoMinuteOnly: e.twoMinuteOnly,
-      backfilled: e.backfilled,
-    });
-  }
+  const entryMapByHabit = await loadEntryFlags(
+    habits.map((h) => h.id),
+    addDays(today, -60)
+  );
 
   const todayBit = weekdayBit(today);
 
   const todayHabits: TodayHabit[] = habits.map((h) => {
-    const anchorCandidate = storedDateToDayKey(h.createdAt);
-    const anchor = compareKeys(anchorCandidate, today) > 0 ? today : anchorCandidate;
-    const schedule = { daysOfWeek: h.daysOfWeek, anchorKey: anchor };
-    const entryMap = entriesByHabit.get(h.id) ?? new Map<string, EntryFlag>();
-
-    const evaluation = evaluateHabit(schedule, entryMap, today);
-    const week = thisWeekProgress(schedule, entryMap, today);
-    const adh = adherence(schedule, entryMap, today);
-    const streak = streakDisplay(evaluation.currentStreak, h.daysOfWeek);
+    const bundle = evaluateHabitRow(
+      h,
+      entryMapByHabit.get(h.id) ?? new Map(),
+      today,
+      addDays(today, -60)
+    );
+    // ACTIVE habits always have a schedule (createdAt ≤ today).
+    const evaluation = bundle!.evaluation;
 
     const expectedToday = (todayBit & h.daysOfWeek) !== 0;
+    const entryMap = entryMapByHabit.get(h.id) ?? new Map();
     const entryToday = entryMap.get(today);
     let state: TodayHabitState;
     if (!expectedToday) {
@@ -116,7 +95,8 @@ export async function getTodayData(userId: string, timezone: string): Promise<To
       (k) => compareKeys(k, addDays(today, -6)) >= 0
     ).length;
 
-    const backfillCandidates = rangeKeys(addDays(today, -3), addDays(today, -1))
+    const backfillCandidates = [-3, -2, -1]
+      .map((n) => addDays(today, n))
       .filter((k) => (weekdayBit(k) & h.daysOfWeek) !== 0 && evaluation.states.get(k) === "missed")
       .map((k) => ({ dateKey: k, label: weekdayLabel(k) }));
 
@@ -129,9 +109,9 @@ export async function getTodayData(userId: string, timezone: string): Promise<To
       statement: `I will ${h.behavior} at ${h.time} ${h.location}.`,
       state,
       nmtWarning: expectedToday ? evaluation.lastMissWasUnexcused : false,
-      currentStreak: streak,
-      thisWeek: week,
-      adherenceRatio: adh?.ratio ?? null,
+      currentStreak: bundle!.streak,
+      thisWeek: bundle!.week,
+      adherenceRatio: bundle!.adherence?.ratio ?? null,
       flexedThisWeek,
       backfillCandidates,
     };

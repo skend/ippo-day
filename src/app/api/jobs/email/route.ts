@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import {
   todayKey, weekdayBit, storedDateToDayKey, compareKeys, addDays,
 } from "@/lib/dates";
+import { loadEntryFlags } from "@/lib/evaluation";
 import {
   evaluateHabit, adherence,
   ADHERENCE_REFINE_THRESHOLD,
@@ -75,19 +76,10 @@ async function processUser(
   });
   if (habits.length === 0) return sent;
 
-  const lookback = addDays(today, -60);
-  const entryRows = await prisma.entry.findMany({
-    where: { habit: { userId: user.id }, date: { gte: new Date(`${lookback}T00:00:00.000Z`) } },
-    select: { habitId: true, date: true, completed: true, twoMinuteOnly: true, backfilled: true },
-  });
-  const entriesByHabit = new Map<string, Map<string, EntryFlag>>();
-  for (const e of entryRows) {
-    const key = storedDateToDayKey(e.date);
-    if (compareKeys(key, today) > 0) continue;
-    let m = entriesByHabit.get(e.habitId);
-    if (!m) entriesByHabit.set(e.habitId, (m = new Map()));
-    m.set(key, { completed: e.completed, twoMinuteOnly: e.twoMinuteOnly, backfilled: e.backfilled });
-  }
+  const entriesByHabit = await loadEntryFlags(
+    habits.map((h) => h.id),
+    addDays(today, -60)
+  );
 
   // Evaluate (M2 window: anchor = max(createdAt, lastRefinement)).
   type Evaluation = { habitId: string; behavior: string; twoMinuteVersion: string; adherencePct: number | null; nmt: boolean };

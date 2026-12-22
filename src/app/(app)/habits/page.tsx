@@ -4,6 +4,8 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 import { HabitCard } from "@/components/habit-cards";
+import PlateauChart from "@/components/plateau-chart";
+import { getPlateauData } from "@/lib/plateau-data";
 import { adherence, type EntryFlag } from "@/lib/streaks";
 import { todayKey, storedDateToDayKey, addDays, compareKeys } from "@/lib/dates";
 import type { HabitSummary } from "@/app/actions/habits";
@@ -46,6 +48,7 @@ export default async function HabitsPage() {
     select: { id: true, timezone: true },
   });
   const today = todayKey(user?.timezone ?? "UTC");
+  const plateau = await getPlateauData(user!.id, user?.timezone ?? "UTC", 12);
   const lookback = addDays(today, -60);
   const scoreRows = await prisma.entry.findMany({
     where: { habit: { userId: user!.id }, date: { gte: new Date(`${lookback}T00:00:00.000Z`) } },
@@ -59,6 +62,7 @@ export default async function HabitsPage() {
     if (!m) scoreEntries.set(e.habitId, (m = new Map()));
     m.set(key, { completed: e.completed, twoMinuteOnly: e.twoMinuteOnly, backfilled: e.backfilled });
   }
+
   const struggling = habits
     .filter((h) => h.status === "ACTIVE")
     .map((h) => ({
@@ -91,6 +95,13 @@ export default async function HabitsPage() {
         </div>
       ) : (
         <div className="space-y-8">
+          {plateau.totalVotes > 0 && (
+            <section className="rounded-2xl border border-neutral-100 bg-white p-4">
+              <h2 className="mb-3 text-sm font-medium text-neutral-700">The plateau of latent potential</h2>
+              <PlateauChart data={plateau} />
+            </section>
+          )}
+
           {struggling.length > 0 && (
             <section className="rounded-xl border border-amber-200 bg-amber-50 p-4">
               <h2 className="text-sm font-medium text-amber-800">Struggling habits</h2>

@@ -4,7 +4,8 @@ import { prisma } from "@/lib/prisma";
 import {
   todayKey, weekdayBit, storedDateToDayKey, compareKeys, addDays,
 } from "@/lib/dates";
-import { loadEntryFlags } from "@/lib/evaluation";
+import { loadEntryFlags } from "@/lib/entry-store";
+import { resolveCadences } from "@/lib/evaluation";
 import {
   evaluateHabit, adherence,
   ADHERENCE_REFINE_THRESHOLD,
@@ -76,6 +77,7 @@ async function processUser(
   });
   if (habits.length === 0) return sent;
 
+  const cadences = resolveCadences(habits);
   const entriesByHabit = await loadEntryFlags(
     habits.map((h) => h.id),
     addDays(today, -60)
@@ -87,11 +89,14 @@ async function processUser(
     const refineAnchor = h.refinements[0] ? storedDateToDayKey(h.refinements[0].createdAt) : null;
     const createdKey = storedDateToDayKey(h.createdAt);
     const anchor = refineAnchor && compareKeys(refineAnchor, createdKey) > 0 ? refineAnchor : createdKey;
-    const schedule = { daysOfWeek: h.daysOfWeek, anchorKey: compareKeys(anchor, today) > 0 ? today : anchor };
+    const schedule = {
+      daysOfWeek: cadences.get(h.id) ?? h.daysOfWeek,
+      anchorKey: compareKeys(anchor, today) > 0 ? today : anchor,
+    };
     const entryMap = entriesByHabit.get(h.id) ?? new Map<string, EntryFlag>();
     const evaluation = evaluateHabit(schedule, entryMap, today);
     const adh = adherence(schedule, entryMap, today);
-    const expectedToday = (weekdayBit(today) & h.daysOfWeek) !== 0;
+    const expectedToday = (weekdayBit(today) & (cadences.get(h.id) ?? h.daysOfWeek)) !== 0;
     return {
       habitId: h.id,
       behavior: h.behavior,

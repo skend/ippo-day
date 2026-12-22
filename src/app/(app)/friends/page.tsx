@@ -85,6 +85,9 @@ export default async function FriendsPage() {
                       </span>
                       <span className="text-neutral-300">·</span>
                       <span className="truncate">
+                        {h.stackedUnderBehavior && (
+                          <span className="text-neutral-400">after &ldquo;{h.stackedUnderBehavior}&rdquo; — </span>
+                        )}
                         I will {h.behavior} at {h.time}
                       </span>
                       <span className="ml-auto text-xs text-neutral-400">

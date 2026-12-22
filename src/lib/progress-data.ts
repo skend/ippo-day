@@ -7,7 +7,8 @@
 
 import { prisma } from "@/lib/prisma";
 import { todayKey, weekStartKey, addDays, rangeKeys, compareKeys } from "@/lib/dates";
-import { loadEntryFlags, scheduleFor, effectiveToday } from "@/lib/evaluation";
+import { loadEntryFlags } from "@/lib/entry-store";
+import { scheduleFor, effectiveToday, resolveCadences } from "@/lib/evaluation";
 import { evaluateHabit } from "@/lib/streaks";
 
 export type ProgressDay = {
@@ -39,15 +40,16 @@ export async function getProgressData(
     where: { userId },
     select: {
       id: true, daysOfWeek: true, createdAt: true,
-      pausedAt: true, pausedUntil: true, archivedAt: true,
+      pausedAt: true, pausedUntil: true, archivedAt: true, stackedAfterId: true,
     },
   });
+  const cadences = resolveCadences(habits);
 
   const entriesByHabit = await loadEntryFlags(habits.map((h) => h.id), gridStart);
 
   const aggregate = new Map<string, { expected: number; completed: number; excused: number }>();
   for (const h of habits) {
-    const schedule = scheduleFor(h, gridStart, today);
+    const schedule = scheduleFor({ ...h, daysOfWeek: cadences.get(h.id) ?? h.daysOfWeek }, gridStart, today);
     if (!schedule) continue;
     const end = effectiveToday(h.archivedAt, today);
     if (compareKeys(end, schedule.anchorKey) < 0) continue;
@@ -94,14 +96,17 @@ export async function getHabitDays(
     where: { id: habitId, userId },
     select: {
       id: true, daysOfWeek: true, createdAt: true,
-      pausedAt: true, pausedUntil: true, archivedAt: true,
+      pausedAt: true, pausedUntil: true, archivedAt: true, stackedAfterId: true,
+      stackedAfter: { select: { daysOfWeek: true, stackedAfterId: true } },
     },
   });
   if (!habit) return null;
 
   const today = todayKey(timezone);
   const gridStart = addDays(weekStartKey(today), -((weeks - 1) * 7));
-  const schedule = scheduleFor(habit, gridStart, today);
+  const effectiveDays =
+    habit.stackedAfter?.daysOfWeek ?? habit.daysOfWeek; // single-level chains
+  const schedule = scheduleFor({ ...habit, daysOfWeek: effectiveDays }, gridStart, today);
 
   const entryMap = (await loadEntryFlags([habitId], gridStart)).get(habitId) ?? new Map();
 

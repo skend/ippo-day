@@ -3,7 +3,9 @@
 
 import { prisma } from "@/lib/prisma";
 import { todayKey, weekdayBit, compareKeys, addDays } from "@/lib/dates";
-import { loadEntryFlags, evaluateHabitRow } from "@/lib/evaluation";
+import { loadEntryFlags } from "@/lib/entry-store";
+import { evaluateHabitRow, resolveCadences } from "@/lib/evaluation";
+import { stackedStatement } from "@/lib/habit-statement";
 
 export type TodayHabitState =
   | "completed"
@@ -14,6 +16,8 @@ export type TodayHabitState =
 
 export type TodayHabit = {
   id: string;
+  stackedUnderId?: string;       // anchor habit id, when stacked
+  stackedUnderBehavior?: string; // anchor behavior, for the stacked statement
   behavior: string;
   time: string;
   location: string;
@@ -68,10 +72,11 @@ export async function getTodayData(userId: string, timezone: string): Promise<To
   );
 
   const todayBit = weekdayBit(today);
+  const cadences = resolveCadences(habits);
 
   const todayHabits: TodayHabit[] = habits.map((h) => {
     const bundle = evaluateHabitRow(
-      h,
+      { ...h, daysOfWeek: cadences.get(h.id) ?? h.daysOfWeek },
       entryMapByHabit.get(h.id) ?? new Map(),
       today,
       addDays(today, -60)
@@ -100,13 +105,21 @@ export async function getTodayData(userId: string, timezone: string): Promise<To
       .filter((k) => (weekdayBit(k) & h.daysOfWeek) !== 0 && evaluation.states.get(k) === "missed")
       .map((k) => ({ dateKey: k, label: weekdayLabel(k) }));
 
+    const anchor = h.stackedAfterId
+      ? habits.find((a) => a.id === h.stackedAfterId)
+      : undefined;
+
     return {
       id: h.id,
+      stackedUnderId: anchor?.id,
+      stackedUnderBehavior: anchor?.behavior,
       behavior: h.behavior,
       time: h.time,
       location: h.location,
       identity: h.identity,
-      statement: `I will ${h.behavior} at ${h.time} ${h.location}.`,
+      statement: anchor
+        ? stackedStatement(anchor.behavior, h.behavior)
+        : `I will ${h.behavior} at ${h.time} ${h.location}.`,
       state,
       nmtWarning: expectedToday ? evaluation.lastMissWasUnexcused : false,
       currentStreak: bundle!.streak,

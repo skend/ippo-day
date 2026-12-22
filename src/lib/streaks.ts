@@ -1,5 +1,7 @@
 // ── Streak / flex / adherence engine (ADR Semantics, M1–M3) ─────────────────
 // Pure functions: no DB, no Date.now(). Inputs are day keys and an entry map.
+// Stacked habits (EPIC-10) are resolved by the CALLER via resolveCadences()
+// (evaluation.ts) — the engine always receives the effective daysOfWeek.
 //
 // Encoded rules:
 //  - Streak = consecutive EXPECTED days completed (not calendar days). (M1)

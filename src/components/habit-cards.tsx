@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { ChevronDown } from "lucide-react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { setHabitStatus, deleteHabit, applySampleHabit, type HabitSummary } from "@/app/actions/habits";
+import { setHabitStatus, deleteHabit, setStackedAfter, applySampleHabit, type HabitSummary } from "@/app/actions/habits";
 import { habitStatement, cadenceLabel } from "@/lib/habit-statement";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -33,6 +33,9 @@ export function HabitCard({ habit }: { habit: HabitSummary }) {
         <span className="min-w-0 flex-1 truncate text-sm italic">
           {habitStatement(habit.behavior, habit.time, habit.location)}
         </span>
+        {habit.stackedAfterBehavior && (
+          <Badge variant="outline" className="shrink-0 text-xs">stacked</Badge>
+        )}
         {habit.status !== "ACTIVE" && (
           <Badge variant="outline" className="shrink-0 text-xs lowercase">{habit.status.toLowerCase()}</Badge>
         )}
@@ -49,11 +52,23 @@ export function HabitCard({ habit }: { habit: HabitSummary }) {
             v{habit.version}
           </p>
           <p className="mt-2 text-sm"><span className="font-medium text-neutral-500">Two-minute version:</span> {habit.twoMinuteVersion}</p>
-          <p className="mt-1 text-sm"><span className="font-medium text-neutral-500">Reward:</span> {habit.reward}</p>
+          <p className="mt-1 text-sm"><span className="font-medium text-neutral-500">Reward:</span> {habit.reward ?? <span className="text-neutral-300">—</span>}</p>
           {habit.environmentTweak && (
             <p className="mt-1 text-sm"><span className="font-medium text-neutral-500">Environment:</span> {habit.environmentTweak}</p>
           )}
 
+          {habit.stackedAfterBehavior && (
+            <p className="mt-2 text-sm text-neutral-500">
+              Stacked after <span className="font-medium text-neutral-800">{habit.stackedAfterBehavior}</span>
+              <button
+                onClick={() => startTransition(async () => { await setStackedAfter(habit.id, null); })}
+                disabled={pending}
+                className="ml-2 text-xs text-neutral-400 underline-offset-2 hover:underline"
+              >
+                detach
+              </button>
+            </p>
+          )}
           <div className="mt-3">
             <ShareToggle habitId={habit.id} shared={habit.publicToFriends} />
           </div>

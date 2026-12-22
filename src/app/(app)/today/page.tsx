@@ -76,10 +76,30 @@ export default async function TodayPage() {
       ) : (
         <div className="space-y-8">
           <section className="space-y-2">
-            {scheduled.map((h) => (
-              <TodayCard key={h.id} habit={h} />
-            ))}
+            {scheduled
+              .filter((h) => !h.stackedUnderId)
+              .map((h) => (
+                <div key={h.id} className="space-y-2">
+                  <TodayCard habit={h} />
+                  {/* stacked habits render right after their anchor */}
+                  {scheduled
+                    .filter((c) => c.stackedUnderId === h.id)
+                    .map((c) => (
+                      <div key={c.id} className="ml-6">
+                        <TodayCard habit={c} />
+                      </div>
+                    ))}
+                </div>
+              ))}
           </section>
+          {/* orphans: stacked habits whose anchor is paused/invisible */}
+          {scheduled
+            .filter((c) => c.stackedUnderId && !scheduled.some((h) => h.id === c.stackedUnderId))
+            .map((c) => (
+              <div key={c.id} className="space-y-2">
+                <TodayCard habit={c} />
+              </div>
+            ))}
 
           {notToday.length > 0 && (
             <section>

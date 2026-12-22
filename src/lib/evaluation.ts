@@ -8,7 +8,6 @@
 // - Anchor = max(createdAt, rangeStart), clamped to today.
 // - Archived habits stop counting on their archive day.
 
-import { prisma } from "@/lib/prisma";
 import { compareKeys, storedDateToDayKey } from "@/lib/dates";
 import {
   adherence, evaluateHabit, streakDisplay, thisWeekProgress,
@@ -48,25 +47,27 @@ export function effectiveToday(archivedAt: Date | null | undefined, today: strin
   return compareKeys(end, today) < 0 ? end : today;
 }
 
-// Load entries for the given habits since a user-local day key, grouped as
-// Map<habitId, Map<dayKey, EntryFlag>>. Future-dated entries are ignored.
-export async function loadEntryFlags(habitIds: string[], since: string) {
-  const byHabit = new Map<string, Map<string, EntryFlag>>();
-  if (habitIds.length === 0) return byHabit;
-  const rows = await prisma.entry.findMany({
-    where: { habitId: { in: habitIds }, date: { gte: new Date(`${since}T00:00:00.000Z`) } },
-    select: { habitId: true, date: true, completed: true, twoMinuteOnly: true, backfilled: true },
-  });
-  for (const row of rows) {
-    const key = storedDateToDayKey(row.date);
-    if (!byHabit.has(row.habitId)) byHabit.set(row.habitId, new Map());
-    byHabit.get(row.habitId)!.set(key, {
-      completed: row.completed,
-      twoMinuteOnly: row.twoMinuteOnly,
-      backfilled: row.backfilled,
-    });
+// Habit stacking (EPIC-10): a stacked habit's expected days follow its
+// anchor. Resolves transitively (stacks on stacks) with cycle protection;
+// falls back to the habit's own cadence when the anchor isn't in the set.
+export function resolveCadences<T extends { id: string; daysOfWeek: number; stackedAfterId?: string | null }>(
+  habits: T[]
+): Map<string, number> {
+  const byId = new Map(habits.map((h) => [h.id, h]));
+  const out = new Map<string, number>();
+  for (const h of habits) {
+    let days = h.daysOfWeek;
+    let cur: T | undefined = h;
+    const seen = new Set([h.id]);
+    while (cur?.stackedAfterId && byId.has(cur.stackedAfterId) && !seen.has(cur.stackedAfterId)) {
+      cur = byId.get(cur.stackedAfterId);
+      if (!cur) break;
+      seen.add(cur.id);
+      days = cur.daysOfWeek;
+    }
+    out.set(h.id, days);
   }
-  return byHabit;
+  return out;
 }
 
 export type HabitBundle = {

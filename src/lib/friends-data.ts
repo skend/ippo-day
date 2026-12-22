@@ -6,10 +6,12 @@
 
 import { prisma } from "@/lib/prisma";
 import { todayKey, weekdayBit, addDays } from "@/lib/dates";
-import { loadEntryFlags, evaluateHabitRow } from "@/lib/evaluation";
+import { loadEntryFlags } from "@/lib/entry-store";
+import { evaluateHabitRow, resolveCadences } from "@/lib/evaluation";
 
 export type SharedHabitStatus = {
   id: string;
+  stackedUnderBehavior?: string;
   behavior: string;
   time: string;
   identity: string;
@@ -79,6 +81,7 @@ export async function getFriendsPageData(userId: string): Promise<FriendsPageDat
         select: {
           id: true, userId: true, behavior: true, time: true, identity: true,
           daysOfWeek: true, createdAt: true, pausedAt: true, pausedUntil: true,
+          stackedAfterId: true,
         },
       })
     : [];
@@ -105,10 +108,11 @@ export async function getFriendsPageData(userId: string): Promise<FriendsPageDat
 
     const friendToday = todayKey(friend.timezone);
     const friendHabits = sharedHabits.filter((h) => h.userId === friendId);
+    const cadences = resolveCadences(friendHabits);
 
     const habits: SharedHabitStatus[] = friendHabits.map((h) => {
       const bundle = evaluateHabitRow(
-        h,
+        { ...h, daysOfWeek: cadences.get(h.id) ?? h.daysOfWeek },
         entriesByHabit.get(h.id) ?? new Map(),
         friendToday,
         addDays(friendToday, -60)
@@ -125,8 +129,13 @@ export async function getFriendsPageData(userId: string): Promise<FriendsPageDat
       else if (evaluation.states.get(friendToday) === "excused") state = "rest-day";
       else state = "not-yet";
 
+      const anchorBehavior = h.stackedAfterId
+        ? sharedHabits.find((a) => a.id === h.stackedAfterId)?.behavior
+        : undefined;
+
       return {
         id: h.id,
+        stackedUnderBehavior: anchorBehavior,
         behavior: h.behavior,
         time: h.time,
         identity: h.identity,
@@ -136,14 +145,29 @@ export async function getFriendsPageData(userId: string): Promise<FriendsPageDat
       };
     });
 
-    habits.sort((a, b) => a.time.localeCompare(b.time));
+    // primary habits by cue time, then each stacked habit after its anchor
+    const primaries = friendHabits.filter((h) => !h.stackedAfterId);
+    const ordered: SharedHabitStatus[] = [];
+    const byId = new Map(habits.map((h) => [h.id, h]));
+    for (const primary of primaries.sort((a, b) => a.time.localeCompare(b.time))) {
+      const ps = byId.get(primary.id);
+      if (ps) ordered.push(ps);
+      for (const child of friendHabits.filter((c) => c.stackedAfterId === primary.id)) {
+        const cs = byId.get(child.id);
+        if (cs) ordered.push(cs);
+      }
+    }
+    // orphans (stacked on an unshared/paused anchor) keep cue-time order
+    for (const h of habits) {
+      if (!ordered.includes(h)) ordered.push(h);
+    }
 
     friendViews.push({
       id: friendId,
       name: friend.name ?? friend.email.split("@")[0] ?? "Friend",
       image: friend.image,
       localDayLabel: dayLabel(friendToday),
-      habits,
+      habits: ordered,
     });
   }
   friendViews.sort((a, b) => a.name.localeCompare(b.name));

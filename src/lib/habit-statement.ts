@@ -12,6 +12,11 @@ export const DAYS = [
   { bit: 64, label: "Sun", short: "S" },
 ] as const;
 
+// Stacked form: "After I {anchor behavior}, I will {behavior}."
+export function stackedStatement(anchorBehavior: string, behavior: string): string {
+  return `After I ${anchorBehavior}, I will ${behavior}.`;
+}
+
 export function habitStatement(behavior: string, time: string, location: string): string {
   // If the location already starts with a preposition, use it as-is;
   // otherwise default to "in" (the book's canonical phrasing).

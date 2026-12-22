@@ -28,7 +28,7 @@ export type RefineDefaults = {
   identity: string;
   daysOfWeek: number;
   twoMinuteVersion: string;
-  reward: string;
+  reward: string | null;
   bundleNote: string | null;
   environmentTweak: string | null;
 };
@@ -54,7 +54,7 @@ export default function RefineWizard({
   const [location, setLocation] = useState(defaults.location);
   const [daysOfWeek, setDaysOfWeek] = useState(defaults.daysOfWeek);
   const [twoMinuteVersion, setTwoMinuteVersion] = useState(defaults.twoMinuteVersion);
-  const [reward, setReward] = useState(defaults.reward);
+  const [reward, setReward] = useState(defaults.reward ?? "");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 

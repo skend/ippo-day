@@ -113,6 +113,8 @@ function composeLocation(prep: LocationPrep, noun: string): string {
   return `${prep} ${noun}`;
 }
 
+export type AnchorOption = { id: string; behavior: string; daysOfWeek: number };
+
 export type WizardDefaults = Partial<{
   behavior: string;
   time: string;
@@ -124,7 +126,13 @@ export type WizardDefaults = Partial<{
 
 const STEPS = ["Identity", "Behavior", "Cue", "Make it easy", "Make it satisfying", "Review"] as const;
 
-export default function HabitWizard({ defaults }: { defaults?: WizardDefaults }) {
+export default function HabitWizard({
+  defaults,
+  anchors = [],
+}: {
+  defaults?: WizardDefaults;
+  anchors?: AnchorOption[];
+}) {
   const [step, setStep] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -136,6 +144,7 @@ export default function HabitWizard({ defaults }: { defaults?: WizardDefaults })
   const [locationPrep, setLocationPrep] = useState<LocationPrep>(initPrep);
   const [locationNoun, setLocationNoun] = useState(initNoun);
   const [daysOfWeek, setDaysOfWeek] = useState(127);
+  const [stackedAfterId, setStackedAfterId] = useState<string | null>(null);
   const [twoMinuteVersion, setTwoMinuteVersion] = useState(defaults?.twoMinuteVersion ?? "");
   const [reward, setReward] = useState(defaults?.reward ?? "");
   const [bundleNote, setBundleNote] = useState("");
@@ -149,9 +158,14 @@ export default function HabitWizard({ defaults }: { defaults?: WizardDefaults })
     switch (step) {
       case 0: return identity.trim().length > 0;
       case 1: return behavior.trim().length > 0;
-      case 2: return time.trim().length > 0 && location.trim().length > 0 && daysOfWeek > 0;
+      case 2:
+        return (
+          time.trim().length > 0 &&
+          location.trim().length > 0 &&
+          (stackedAfterId ? true : daysOfWeek > 0)
+        );
       case 3: return twoMinuteVersion.trim().length > 0; // mandatory: no skipping
-      case 4: return reward.trim().length > 0;
+      case 4: return true; // Make it satisfying is optional
       default: return true;
     }
   })();
@@ -166,7 +180,7 @@ export default function HabitWizard({ defaults }: { defaults?: WizardDefaults })
       const result = await createHabit({
         behavior, time, location, identity,
         twoMinuteVersion, reward, bundleNote, environmentTweak,
-        daysOfWeek,
+        daysOfWeek, stackedAfterId,
       });
       if (result?.error) setError(result.error);
     });
@@ -284,7 +298,39 @@ export default function HabitWizard({ defaults }: { defaults?: WizardDefaults })
                 </SelectContent>
               </Select>
             </div>
-            <div className="space-y-1.5">
+            {anchors.length > 0 && (
+              <div className="space-y-1.5">
+                <Label htmlFor="habit-stack">Stack it after… <span className="text-neutral-400">(optional)</span></Label>
+                <Select
+                  value={stackedAfterId ?? "none"}
+                  onValueChange={(v) => {
+                    const id = v === "none" ? null : v;
+                    setStackedAfterId(id);
+                    // Stacked habits inherit the anchor's cadence.
+                    const anchor = anchors.find((a) => a.id === id);
+                    if (anchor) setDaysOfWeek(anchor.daysOfWeek);
+                  }}
+                >
+                  <SelectTrigger id="habit-stack" className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {anchors.map((a) => (
+                      <SelectItem key={a.id} value={a.id}>
+                        After I {a.behavior}
+                      </SelectItem>
+                    ))}
+                    <SelectItem value="none">No — keep it on its own schedule</SelectItem>
+                  </SelectContent>
+                </Select>
+                {stackedAfterId && (
+                  <p className="text-xs text-neutral-400">
+                    Runs whenever &ldquo;{anchors.find((a) => a.id === stackedAfterId)?.behavior}&rdquo; is due — the days below are locked.
+                  </p>
+                )}
+              </div>
+            )}
+            <div className={cn("space-y-1.5", stackedAfterId && "opacity-40 pointer-events-none")}>
               <Label>Which days?</Label>
               <div className="flex flex-wrap gap-2">
                 {DAYS.map((d) => {
@@ -342,7 +388,7 @@ export default function HabitWizard({ defaults }: { defaults?: WizardDefaults })
             <h2 className="text-lg font-semibold">Make it satisfying</h2>
             <p className="text-sm text-neutral-500">What happens immediately afterwards? What&apos;s rewarded is repeated.</p>
             <div className="space-y-1.5">
-              <Label htmlFor="habit-reward">Immediate reward</Label>
+              <Label htmlFor="habit-reward">Immediate reward <span className="text-neutral-400">(optional)</span></Label>
               <Input
                 id="habit-reward"
                 autoFocus

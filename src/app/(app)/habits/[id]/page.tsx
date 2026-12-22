@@ -3,7 +3,8 @@ import { prisma } from "@/lib/prisma";
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { getHabitDays } from "@/lib/progress-data";
-import { loadEntryFlags, evaluateHabitRow } from "@/lib/evaluation";
+import { loadEntryFlags } from "@/lib/entry-store";
+import { evaluateHabitRow } from "@/lib/evaluation";
 import { streakDisplay } from "@/lib/streaks";
 import { todayKey, addDays } from "@/lib/dates";
 import { cadenceLabel } from "@/lib/habit-statement";
@@ -27,7 +28,10 @@ export default async function HabitDetailPage({
 
   const habit = await prisma.habit.findFirst({
     where: { id, userId: user.id },
-    include: { refinements: { orderBy: { createdAt: "desc" } } },
+    include: {
+      refinements: { orderBy: { createdAt: "desc" } },
+      stackedAfter: { select: { behavior: true, daysOfWeek: true } },
+    },
   });
   if (!habit) notFound();
 
@@ -44,6 +48,7 @@ export default async function HabitDetailPage({
   );
   if (!bundle) notFound();
   const { evaluation, week, adherence: adh, streak } = bundle;
+  const effectiveDays = habit.stackedAfter?.daysOfWeek ?? habit.daysOfWeek;
 
   return (
     <div>
@@ -58,13 +63,16 @@ export default async function HabitDetailPage({
         )}
       </div>
       <p className="text-sm text-neutral-500">
-        I&apos;m becoming {habit.identity} · {cadenceLabel(habit.daysOfWeek)} · v{habit.version}
+        I&apos;m becoming {habit.identity} · {cadenceLabel(effectiveDays)} · v{habit.version}
+        {habit.stackedAfter && (
+          <> · stacked after &ldquo;{habit.stackedAfter.behavior}&rdquo;</>
+        )}
       </p>
 
       {/* Stats strip */}
       <div className="my-5 flex flex-wrap gap-x-6 gap-y-1 rounded-xl border border-neutral-100 px-4 py-3 text-sm">
         <span>streak <strong>{streak.value} {streak.unit}{streak.value === 1 ? "" : "s"}</strong></span>
-        <span>best <strong>{streakDisplay(evaluation.bestStreak, habit.daysOfWeek).value}</strong></span>
+        <span>best <strong>{streakDisplay(evaluation.bestStreak, effectiveDays).value}</strong></span>
         <span>this week <strong>{week.completed}/{week.expected}</strong></span>
         <span>adherence <strong>{adh ? `${Math.round(adh.ratio * 100)}%` : "warming up"}</strong></span>
         <span>votes <strong>{evaluation.expectedDates.filter((k) => evaluation.states.get(k) === "completed").length}</strong> (60d)</span>

@@ -19,6 +19,7 @@ export default async function HabitsPage() {
   const habits = await prisma.habit.findMany({
     where: { userId: session.user.id },
     orderBy: { createdAt: "desc" },
+    include: { stackedAfter: { select: { behavior: true } } },
   });
 
   const toSummary = (h: (typeof habits)[number]): HabitSummary => ({
@@ -35,6 +36,8 @@ export default async function HabitsPage() {
     version: h.version,
     status: h.status,
     publicToFriends: h.publicToFriends,
+    stackedAfterId: h.stackedAfterId,
+    stackedAfterBehavior: h.stackedAfter?.behavior ?? null,
   });
 
   const active = habits.filter((h) => h.status === "ACTIVE").map(toSummary);

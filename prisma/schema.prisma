@@ -83,13 +83,21 @@ model Habit {
   twoMinuteVersion String
 
   // Make it satisfying
-  reward         String
+  reward         String?
   bundleNote     String?
   environmentTweak String?
 
   publicToFriends Boolean    @default(false) // per-habit opt-in share toggle, default OFF
   archivedAt     DateTime?   // when archived; historical days still counted
-  createdAt       DateTime   @default(now())
+
+  // Habit stacking (EPIC-10): "After [anchor], I will [this]". The stacked
+  // habit's cadence is inherited from its anchor at evaluation time
+  // (resolveCadences), so anchor cadence changes propagate.
+  stackedAfterId String?
+  stackedAfter   Habit?      @relation("Stacks", fields: [stackedAfterId], references: [id], onDelete: SetNull)
+  stacked        Habit[]     @relation("Stacks")
+
+  createdAt      DateTime    @default(now())
 
   refinements    Refinement[]
   entries        Entry[]

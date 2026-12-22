@@ -38,7 +38,6 @@ export async function refineHabit(
   if (!fields.location?.trim()) return { error: "A location is required." };
   if (!fields.identity?.trim()) return { error: "An identity is required." };
   if (!fields.twoMinuteVersion?.trim()) return { error: "A two-minute version is required." };
-  if (!fields.reward?.trim()) return { error: "A reward is required." };
   if (!Number.isInteger(fields.daysOfWeek) || fields.daysOfWeek < 1 || fields.daysOfWeek > 127) {
     return { error: "Pick at least one day of the week." };
   }
@@ -62,7 +61,7 @@ export async function refineHabit(
         versionBefore: habit.version,
         versionAfter: habit.version + 1,
         snapshotBefore: snapshot,
-        snapshotAfter: { ...snapshot, ...fields, behavior: fields.behavior.trim(), time: fields.time.trim(), location: fields.location.trim(), identity: fields.identity.trim(), twoMinuteVersion: fields.twoMinuteVersion.trim(), reward: fields.reward.trim(), bundleNote: fields.bundleNote?.trim() || null, environmentTweak: fields.environmentTweak?.trim() || null },
+        snapshotAfter: { ...snapshot, ...fields, behavior: fields.behavior.trim(), time: fields.time.trim(), location: fields.location.trim(), identity: fields.identity.trim(), twoMinuteVersion: fields.twoMinuteVersion.trim(), reward: fields.reward?.trim() || null, bundleNote: fields.bundleNote?.trim() || null, environmentTweak: fields.environmentTweak?.trim() || null },
         reason,
         note: note?.trim() || null,
       },
@@ -77,7 +76,7 @@ export async function refineHabit(
         identity: fields.identity.trim(),
         daysOfWeek: fields.daysOfWeek,
         twoMinuteVersion: fields.twoMinuteVersion.trim(),
-        reward: fields.reward.trim(),
+        reward: fields.reward?.trim() || null,
         bundleNote: fields.bundleNote?.trim() || null,
         environmentTweak: fields.environmentTweak?.trim() || null,
         // A refinement is a fresh start: reactivate if it was paused, and

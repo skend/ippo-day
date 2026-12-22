@@ -4,7 +4,7 @@
 
 import { prisma } from "@/lib/prisma";
 import { todayKey, weekStartKey, addDays, rangeKeys, compareKeys } from "@/lib/dates";
-import { loadEntryFlags } from "@/lib/evaluation";
+import { loadEntryFlags } from "@/lib/entry-store";
 
 export type PlateauSeries = {
   identity: string;

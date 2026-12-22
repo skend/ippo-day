@@ -6,8 +6,6 @@
 
 import { Resend } from "resend";
 
-export type EmailKind = "digest" | "refine" | "gentle";
-
 const FROM = process.env.EMAIL_FROM ?? "ippo <onboarding@resend.dev>";
 
 export function appUrl(requestUrl?: string): string {

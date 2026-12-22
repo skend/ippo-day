@@ -2,9 +2,8 @@ import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import {
-  todayKey, addDays, isValidDayKey, dayKeyToStoredDate, compareKeys,
+  todayKey, addDays, isValidDayKey, dayKeyToStoredDate, storedDateToDayKey, compareKeys,
 } from "@/lib/dates";
-import { storedDateToDayKey } from "@/lib/dates";
 
 // POST /api/habits/[id]/checkin
 // Body: { dateKey?: string (backfill target, default today), twoMinuteOnly?: boolean }
